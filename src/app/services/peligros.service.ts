@@ -2,6 +2,15 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { map } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+
+export interface ControlItem { id_control: number; nombre: string; }
+export interface PeligroItem {
+  id_peligro: number; nombre: string; consecuencias: string; id_clasificacion: number;
+  activo: boolean; usos: number; controles: ControlItem[];
+}
+export interface ClasificacionItem { id_clasificacion: number; nombre: string; peligros: PeligroItem[]; }
+export interface CatalogoPeligros { puede_editar: boolean; clasificaciones: ClasificacionItem[]; }
 import { Peligro } from '../models/peligro.model';
 import { CargarPeligros } from '../interfaces/cargar-peligros.interface';
 
@@ -15,6 +24,37 @@ export class PeligrosService {
 
   constructor(private http:HttpClient) {}
  
+
+  /** Clasificaciones con peligros, controles y uso (empresa de la sesión) */
+  catalogo(): Observable<CatalogoPeligros>
+  {
+    return this.http.get<any>(`${url_base}seguridad/peligro/catalogo`).pipe(map(r => r.response));
+  }
+
+  actualizarPeligro(id:number , data:{nombre:string; consecuencias:string; id_clasificacion:number})
+  {
+    return this.http.patch(`${url_base}seguridad/peligro/${id}` , data);
+  }
+
+  estadoPeligro(id:number , activo:boolean)
+  {
+    return this.http.patch(`${url_base}seguridad/peligro/${id}/estado` , { activo });
+  }
+
+  actualizarControl(id:number , nombre:string)
+  {
+    return this.http.patch(`${url_base}seguridad/controles/${id}` , { nombre });
+  }
+
+  actualizarClasificacion(id:number , nombre:string)
+  {
+    return this.http.patch(`${url_base}seguridad/clasificacion/${id}` , { nombre });
+  }
+
+  eliminarClasificacion(id:number)
+  {
+    return this.http.delete(`${url_base}seguridad/clasificacion/${id}`);
+  }
 
   listClasificacion()
   {

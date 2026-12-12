@@ -1,27 +1,43 @@
 <p-toast></p-toast>
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Tipo de Pdf</th>
-                            <th>Descargar <h5>(de click en el icono <i class="pi pi-cloud-download"></i> para descargar )</h5></th> 
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Permiso de Trabajo</td>
-                            <td> <i class="pi pi-cloud-download cursor" (click)="download('permiso')"></i></td> 
-                        </tr>
-                        <tr>
-                            <td>Inspección preoperacional de vehiculo</td>
-                            <td><i class="pi pi-cloud-download cursor" (click)="download('preoperacional')"></i></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+
+<div class="cg">
+    <header class="cg-header">
+        <div class="cg-icono"><i class="pi pi-file-pdf"></i></div>
+        <div class="flex-1">
+            <h4 class="cg-titulo">Documentos del permiso</h4>
+            <small class="cg-ayuda">Vea o descargue los formatos en PDF listos para imprimir o archivar.</small>
         </div>
+        <a pButton class="p-button-text p-button-secondary p-button-sm" icon="pi pi-arrow-left" label="Volver a permisos" routerLink="/dashboard/permisoTrabajo"></a>
+    </header>
+
+    <div class="layout">
+        <aside class="docs">
+            <div *ngFor="let d of documentos" class="cg-card doc" [class.activo]="activo === d.tipo">
+                <button type="button" class="doc-cuerpo" (click)="ver(d.tipo)" [attr.aria-pressed]="activo === d.tipo">
+                    <span class="doc-icono"><i class="pi" [ngClass]="d.icono"></i></span>
+                    <span class="doc-texto">
+                        <b>{{d.titulo}}</b>
+                        <small>{{d.descripcion}}</small>
+                    </span>
+                    <i class="pi pi-spin pi-spinner" *ngIf="cargando === d.tipo"></i>
+                </button>
+                <div class="doc-acciones">
+                    <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-eye" label="Ver"
+                            (click)="ver(d.tipo)" [disabled]="cargando === d.tipo"></button>
+                    <button pButton type="button" class="p-button-sm" icon="pi pi-download" label="Descargar"
+                            [loading]="descargando === d.tipo" (click)="descargar(d.tipo)"></button>
+                </div>
+            </div>
+        </aside>
+
+        <section class="cg-card visor">
+            <div class="visor-barra" *ngIf="vista && !error">
+                <span><i class="pi pi-file-pdf"></i> {{activo === 'permiso' ? 'Permiso de trabajo' : 'Inspección preoperacional'}}</span>
+                <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-external-link" label="Abrir en otra pestaña" (click)="abrirEnPestana()"></button>
+            </div>
+            <div class="cg-vacio" *ngIf="cargando && !vista"><i class="pi pi-spin pi-spinner"></i>Generando PDF…</div>
+            <div class="cg-vacio" *ngIf="error"><i class="pi pi-exclamation-circle"></i>{{error}}</div>
+            <iframe *ngIf="vista && !error" [src]="vista" title="Vista previa del PDF" [class.atenuado]="cargando"></iframe>
+        </section>
     </div>
 </div>

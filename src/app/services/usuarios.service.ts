@@ -18,10 +18,6 @@ export class UsuariosService {
 
   constructor(private http:HttpClient ) { }
 
-  get token():string
-  {
-    return localStorage.getItem('jwt') || '';
-  }
  
 
   register(user:RegisterForm){
@@ -32,9 +28,7 @@ export class UsuariosService {
 
   get headers()
   {
-    return { 
-      headers: {'Authorization' : 'Bearer ' + this.token}
-    }
+    return {}
   }
   private transformarUsuarios(resultado: any[]):Usuario[]
   {
@@ -111,6 +105,34 @@ export class UsuariosService {
   {
     
     return this.http.patch(`${base_url}usuarios/edit/${user.id}` , user );
+  }
+
+  // ---------------------------------------------------------------- perfil propio (/usuarios/me)
+  miPerfil()
+  {
+    return this.http.get<any>(`${base_url}usuarios/me`).pipe(map(r => r.response));
+  }
+  cambiarMiPassword(actual:string , nueva:string)
+  {
+    return this.http.patch<any>(`${base_url}usuarios/me/password` , { actual, nueva });
+  }
+  actualizarMiContacto(celular:string)
+  {
+    return this.http.patch<any>(`${base_url}usuarios/me/contacto` , { celular }).pipe(map(r => r.response));
+  }
+  cambiarMiImagen(imagen:File)
+  {
+    const formData = new FormData();
+    formData.append("img" , imagen);
+    return this.http.post<any>(`${base_url}usuarios/me/imagen` , formData).pipe(map(r => r.response));
+  }
+  generarMiLlave()
+  {
+    return this.http.post<any>(`${base_url}usuarios/me/llave` , {}).pipe(map(r => r.response));
+  }
+  miTelegram(accion:'enlace' | 'comprobar' | 'desvincular')
+  {
+    return this.http.post<any>(`${base_url}usuarios/me/telegram/${accion}` , {}).pipe(map(r => r.response));
   }
 
   findKeyById(user:Usuario)

@@ -1,0 +1,84 @@
+<div class="filtros">
+    <p-selectButton [options]="presets" [ngModel]="preset" (ngModelChange)="cambiarPreset($event)" optionLabel="label" optionValue="value"></p-selectButton>
+    <p-calendar *ngIf="preset === 'personalizado'" [(ngModel)]="rango" selectionMode="range" [readonlyInput]="true"
+                dateFormat="dd/mm/yy" [showIcon]="true" (onSelect)="rangoElegido()" placeholder="Seleccione el rango"
+                [maxDate]="hoy"></p-calendar>
+    <span class="rango" *ngIf="datos && preset !== 'personalizado'">{{datos.desde | date:'d MMM':'':'es'}} – {{datos.hasta | date:'d MMM y':'':'es'}}</span>
+    <span class="flex-1"></span>
+    <button pButton type="button" class="p-button-outlined" icon="pi pi-download" label="Exportar"
+            [disabled]="!filas.length" (click)="exportar()"></button>
+</div>
+
+<div class="cg-card cg-vacio" *ngIf="error"><i class="pi pi-exclamation-circle"></i>{{error}}</div>
+
+<ng-container *ngIf="datos && !error">
+    <div class="cg-kpis" [class.cargando]="cargando">
+        <div class="cg-kpi"><span>Km recorridos</span><b>{{datos.totales.km | number:'1.0-0':'es'}}</b><small>Toda la flota</small></div>
+        <div class="cg-kpi"><span>Vehículos usados</span><b>{{datos.totales.usados}}<small> / {{datos.totales.vehiculos}}</small></b><small>{{sinUso}} sin uso</small></div>
+        <div class="cg-kpi"><span>Inspecciones</span><b>{{datos.totales.usos | number:'1.0-0':'es'}}</b><small>Vehículo agregado a un permiso</small></div>
+        <div class="cg-kpi" [class.alerta]="datos.totales.hallazgos > 0"><span>Hallazgos</span><b>{{datos.totales.hallazgos | number:'1.0-0':'es'}}</b><small>Ítems de inspección en "Malo"</small></div>
+        <div class="cg-kpi" [class.aviso]="datos.totales.anomalias > 0"><span>Lecturas dudosas</span><b>{{datos.totales.anomalias}}</b><small>Odómetro inconsistente; no suma</small></div>
+    </div>
+
+    <div class="cg-card">
+        <div class="cab">
+            <div>
+                <h5 class="cg-card-titulo">Kilómetros por vehículo</h5>
+                <span class="cg-ayuda">Ordenado de mayor a menor recorrido. Haga clic en un vehículo para ver su detalle diario.</span>
+            </div>
+            <label class="switch" *ngIf="sinUso > 0">
+                <p-inputSwitch [(ngModel)]="verSinUso"></p-inputSwitch> Incluir sin uso ({{sinUso}})
+            </label>
+        </div>
+
+        <p-table [value]="filas" [loading]="cargando" responsiveLayout="scroll" styleClass="p-datatable-sm"
+                 [paginator]="filas.length > 20" [rows]="20">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Vehículo</th>
+                    <th class="col-km">Km recorridos</th>
+                    <th class="num" pSortableColumn="dias_uso">Días <p-sortIcon field="dias_uso"></p-sortIcon></th>
+                    <th class="num" pSortableColumn="usos">Usos <p-sortIcon field="usos"></p-sortIcon></th>
+                    <th>Conductores</th>
+                    <th class="num" pSortableColumn="hallazgos">Hallazgos <p-sortIcon field="hallazgos"></p-sortIcon></th>
+                    <th class="num" pSortableColumn="anomalias" pTooltip="Lecturas de odómetro que no se sumaron al total">Lecturas dudosas <p-sortIcon field="anomalias"></p-sortIcon></th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-f>
+                <tr class="fila" (click)="verVehiculo.emit(f.vehiculo_id)" (keydown.enter)="verVehiculo.emit(f.vehiculo_id)" tabindex="0">
+                    <td>
+                        <i class="mdi tipo" [ngClass]="f.tipo === 'MOTOCICLETA' ? 'mdi-motorbike moto' : 'mdi-car'"></i>
+                        <b class="placa-txt">{{f.placa}}</b>
+                        <small class="cg-ayuda"> {{f.marca}}</small>
+                    </td>
+                    <td class="col-km">
+                        <span *ngIf="f.usos > 0 && f.lectura_final === null" class="cg-estado neutro"><i class="pi pi-minus-circle"></i> Sin lecturas de odómetro</span>
+                        <span *ngIf="f.usos > 1 && f.lectura_final !== null && f.km === 0" class="cg-estado aviso"
+                              [pTooltip]="'Se registró siempre ' + (f.lectura_final | number:'1.0-0':'es') + ' km'">
+                            <i class="pi pi-exclamation-circle"></i> Odómetro sin cambio en {{f.usos}} usos</span>
+                        <div class="barra-km" *ngIf="!f.usos || (f.lectura_final !== null && (f.km > 0 || f.usos === 1))">
+                            <span class="barra" [class.moto]="f.tipo === 'MOTOCICLETA'" [style.width.%]="ancho(f.km)"></span>
+                            <span class="valor">{{f.km | number:'1.0-0':'es'}}</span>
+                        </div>
+                    </td>
+                    <td class="num">{{f.dias_uso}}</td>
+                    <td class="num">{{f.usos}}</td>
+                    <td class="conductores">
+                        <span [pTooltip]="f.conductores.join(', ')">{{f.conductores.slice(0, 2).join(', ')}}<ng-container *ngIf="f.conductores.length > 2"> +{{f.conductores.length - 2}}</ng-container></span>
+                    </td>
+                    <td class="num">
+                        <span class="cg-estado error" *ngIf="f.hallazgos > 0"><i class="pi pi-exclamation-triangle"></i> {{f.hallazgos}}</span>
+                        <span *ngIf="!f.hallazgos" class="cg-ayuda">—</span>
+                    </td>
+                    <td class="num">
+                        <span class="cg-estado aviso" *ngIf="f.anomalias > 0"><i class="pi pi-question-circle"></i> {{f.anomalias}}</span>
+                        <span *ngIf="!f.anomalias" class="cg-ayuda">—</span>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+                <tr><td colspan="7" class="cg-vacio"><i class="pi pi-inbox"></i>Ningún vehículo se usó en este rango.</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</ng-container>

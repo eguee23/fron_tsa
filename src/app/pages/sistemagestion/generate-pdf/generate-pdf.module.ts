@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { PdfPermidoComponent } from './pdf-permido/pdf-permido.component';
 import { GeneratePdfRouterModule } from './generate-routing.module';
 import { ButtonModule } from 'primeng/button'; 
-import {  ToastModule } from 'primeng/toast';
+import { ToastModule } from 'primeng/toast';
+import { RouterModule } from '@angular/router';
 
 
 
@@ -15,7 +16,8 @@ import {  ToastModule } from 'primeng/toast';
     CommonModule,
     GeneratePdfRouterModule,
     ButtonModule, 
-    ToastModule
+    ToastModule,
+    RouterModule
   ]
 })
 export class GeneratePdfModule { }

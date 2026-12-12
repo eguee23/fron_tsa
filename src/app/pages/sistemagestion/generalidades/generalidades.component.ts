@@ -1,139 +1,159 @@
 import { Component, OnInit } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { SistemaGestionService } from '../../../services/sistema-gestion.service';
-import { AuthService } from '../../../auth/auth.service';
-import { TickOptions } from 'chart.js';
-import { FormBuilder, Validators } from '@angular/forms';
-import Swal from 'sweetalert2';
-import { ThisReceiver } from '@angular/compiler';
+
+interface Generalidad { id_generalidades: number; nombre: string; item: string | null; activo: boolean; }
+interface TipoGeneralidad {
+  tipo: string; descripcion: string; total: number; activas: number; items: string[]; generalidades: Generalidad[];
+}
+
+const ICONOS: Record<string, string> = {
+  'EPP': 'mdi mdi-account-alert',
+  'EPCC': 'mdi mdi-security',
+  'Herramientas': 'mdi mdi-wrench',
+  'Condición Actual': 'mdi mdi-heart-pulse',
+  'MOTOCICLETA': 'mdi mdi-motorbike',
+  'CAMIONETA': 'mdi mdi-car'
+};
+
+const AYUDA: Record<string, string> = {
+  'EPP': 'Elementos que el trabajador verifica antes de iniciar. El grupo es opcional.',
+  'EPCC': 'Equipos para trabajo en alturas. El grupo es opcional.',
+  'Herramientas': 'Herramientas disponibles para la labor. Use grupos para kits (p. ej. Kit Empalmería).',
+  'Condición Actual': 'Preguntas de salud que responde cada trabajador. Si responde "Sí", el permiso requiere validación.',
+  'MOTOCICLETA': 'Ítems de la inspección preoperacional. El grupo es la sección del formulario (Luces, Seguridad…).',
+  'CAMIONETA': 'Ítems de la inspección preoperacional. El grupo es la sección del formulario (Motor, Luces…).'
+};
 
 @Component({
   selector: 'app-generalidades',
   templateUrl: './generalidades.component.html',
-  styles: [
-  ]
+  styleUrls: ['./generalidades.component.css'],
+  providers: [MessageService]
 })
 export class GeneralidadesComponent implements OnInit {
 
-  public tipoSelected:string = '';
+  tipos: TipoGeneralidad[] = [];
+  puedeEditar = false;
+  cargando = true;
+  seleccion = '';
+  filtro = '';
+  verInactivas = false;
 
-  public loading:boolean = true;
-  public listTipoGeneralidades: any[] = [];
-  
-  public modalFormGeneralidades:boolean = true;
-  public formGeneralidad = this.fb.group({
-    nombre : ['' , Validators.required],
-		tipo: ['' , Validators.required],
-		id_empresa: ['' , Validators.required],
-    item: ['',  Validators.required]
-  });
+  dialogo = false;
+  editando: Generalidad | null = null;
+  form = { nombre: '', item: '' };
+  guardando = false;
 
-  //tabla
-  public first:number = 0;
-  public rows:number = 10;
-  public listGeneralidadesByTipo:any[] = [];
-  public cargadoReporte:boolean = false;
-
-  //list
-  public listEmpresa:any[] = [];
-  constructor(private sistemaGestionService:SistemaGestionService , private authService:AuthService , private fb:FormBuilder   ) {
-     this.sistemaGestionService.generalidadesDisct(this.authService.usuario.id_empresa)
-                        .subscribe((resp:any) => {
-                          this.listTipoGeneralidades = resp.response;
-                          this.loading = false;
-                        });
-
-   }
+  constructor(private sg: SistemaGestionService, private messages: MessageService) { }
 
   ngOnInit(): void {
-    if(this.authService.usuario.role === "ADMIN_ADMIN")
-    {
-      this.getListEmpresa();
-    }
-  }
-  getListEmpresa()
-  {
-    this.sistemaGestionService.getlistEmpresa().subscribe((resp:any) => {
-      this.listEmpresa = resp.response;
-      //console.log(this.listEmpresa);
-    })
-  }
-  save()
-  {
-    //this.formGeneralidad.get("id_empresa")?.setValue(this.authService.usuario.id_empresa); 
-    if(this.formGeneralidad.valid){
-      //console.log(this.formGeneralidad.value);
-      this.sistemaGestionService.generalidadesSave(this.formGeneralidad.value)
-                                          .subscribe((resp:any) => {
-                                            if(resp.success)
-                                            {
-                                              Swal.fire({ 
-                                                icon: 'success',
-                                                title: 'Creado',
-                                                showConfirmButton: false,
-                                                timer: 1500
-                                              })
-                                              this.modalFormGeneralidades = true;
-                                              this.formGeneralidad.reset();
-                                              if(this.tipoSelected != '')
-                                              {
-                                                this.findByTipo(this.tipoSelected);
-                                              }
-                                            }
-                                          } , (error) => {
-                                            Swal.fire({
-                                              title:'Oops..',
-                                              text:'Error inesperado',
-                                              icon:'error'
-                                            });
-                                            this.modalFormGeneralidades = true;
-                                          })
-    }
+    this.cargar();
   }
 
-  findByTipo(tipo:any)
-  {
-    this.tipoSelected = tipo;
-    const find = {
-      tipo : tipo.tipo,
-      id_empresa : this.authService.usuario.id_empresa
-    }
-
-    this.sistemaGestionService.generalidadesFindByTipo(find)
-                            .subscribe((resp:any) => {
-                              this.listGeneralidadesByTipo = resp.response;
-                              this.cargadoReporte = true;
-                            })
+  cargar() {
+    this.sg.generalidadesCatalogo().subscribe({
+      next: (r: any) => {
+        this.tipos = r.tipos;
+        this.puedeEditar = r.puede_editar;
+        if (!this.seleccion && this.tipos.length) { this.seleccion = this.tipos[0].tipo; }
+        this.cargando = false;
+      },
+      error: () => { this.cargando = false; this.error('No se pudo cargar el catálogo'); }
+    });
   }
 
+  icono(tipo: string): string { return ICONOS[tipo] || 'mdi mdi-format-list-bulleted'; }
+  ayuda(tipo: string): string { return AYUDA[tipo] || ''; }
 
+  get actual(): TipoGeneralidad | undefined { return this.tipos.find(t => t.tipo === this.seleccion); }
 
-  //table
-  next() {
-    this.first = this.first + this.rows;
-}
+  get esCondicion(): boolean { return this.seleccion === 'Condición Actual'; }
+  get grupoObligatorio(): boolean { return this.seleccion === 'MOTOCICLETA' || this.seleccion === 'CAMIONETA'; }
 
-prev() {
-    this.first = this.first - this.rows;
-}
+  get inactivasOcultas(): number { return this.actual ? this.actual.generalidades.filter(g => !g.activo).length : 0; }
 
-reset() {
-    this.first = 0;
-}
+  /** Generalidades del tipo, agrupadas por item (sección) */
+  get grupos(): { item: string; lista: Generalidad[] }[] {
+    if (!this.actual) { return []; }
+    const f = this.normalizar(this.filtro);
+    const mapa = new Map<string, Generalidad[]>();
+    this.actual.generalidades
+      .filter(g => (this.verInactivas || g.activo) && (!f || this.normalizar(g.nombre + ' ' + (g.item || '')).includes(f)))
+      .forEach(g => {
+        const k = this.esCondicion ? 'Preguntas' : (g.item || 'Sin grupo');
+        if (!mapa.has(k)) { mapa.set(k, []); }
+        mapa.get(k)!.push(g);
+      });
+    return Array.from(mapa.entries())
+      .sort(([a], [b]) => a === 'Sin grupo' ? 1 : b === 'Sin grupo' ? -1 : a.localeCompare(b))
+      .map(([item, lista]) => ({ item, lista }));
+  }
 
-isLastPage(): boolean {
-    return this.listTipoGeneralidades ? this.first === (this.listTipoGeneralidades.length - this.rows): true;
-}
+  porGrupo = (_: number, g: { item: string }) => g.item;
+  porItem = (_: number, g: Generalidad) => g.id_generalidades;
 
-isFirstPage(): boolean {
-    return this.listTipoGeneralidades ? this.first === 0 : true;
-}
+  // ------------------------------------------------------------ edición
 
-cerrarModalGeneralidades()
-{
-  this.modalFormGeneralidades = true;
-}
-openModalGeneralidades()
-{
-  this.modalFormGeneralidades = false;
-}
+  nueva(item = '') {
+    this.editando = null;
+    this.form = { nombre: '', item: item === 'Sin grupo' ? '' : item };
+    this.dialogo = true;
+  }
+
+  editar(g: Generalidad) {
+    this.editando = g;
+    this.form = { nombre: g.nombre, item: g.item || '' };
+    this.dialogo = true;
+  }
+
+  get formValido(): boolean {
+    const n = this.form.nombre.trim().length;
+    const i = this.form.item.trim().length;
+    return n >= 2 && n <= 75 && i <= 45 && (!this.grupoObligatorio || i >= 2);
+  }
+
+  guardar() {
+    if (!this.formValido || !this.actual) { return; }
+    this.guardando = true;
+    const datos = { nombre: this.form.nombre.trim(), item: this.esCondicion ? 'Preguntas' : (this.form.item.trim() || null) };
+    const peticion = this.editando
+      ? this.sg.generalidadesActualizar(this.editando.id_generalidades, datos)
+      : this.sg.generalidadesSave({ ...datos, tipo: this.actual.tipo });
+
+    peticion.subscribe({
+      next: () => {
+        this.guardando = false;
+        this.dialogo = false;
+        this.ok(this.editando ? 'Actualizada' : 'Agregada', this.editando ? '' : 'Ya aparece en los permisos nuevos');
+        this.cargar();
+      },
+      error: e => { this.guardando = false; this.error('No se pudo guardar', e); }
+    });
+  }
+
+  cambiarEstado(g: Generalidad) {
+    const activo = !g.activo;
+    this.sg.generalidadesEstado(g.id_generalidades, activo).subscribe({
+      next: () => {
+        g.activo = activo;
+        if (this.actual) { this.actual.activas += activo ? 1 : -1; }
+        this.ok(activo ? 'Activada' : 'Desactivada', activo ? '' : 'No aparecerá en permisos nuevos');
+      },
+      error: e => this.error('No se pudo cambiar el estado', e)
+    });
+  }
+
+  // ------------------------------------------------------------ helpers
+
+  private normalizar(t: string): string {
+    return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  }
+
+  private ok(summary: string, detail = '') { this.messages.add({ severity: 'success', summary, detail }); }
+
+  private error(summary: string, err?: any) {
+    const r = err?.error?.response;
+    this.messages.add({ severity: 'error', summary, detail: typeof r === 'string' ? r : 'Intente de nuevo', life: 6000 });
+  }
 }

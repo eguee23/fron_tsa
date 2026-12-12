@@ -1,4 +1,193 @@
-<app-moto-svg 
-                [lugarTrabajo]="lugarTrabajo"
-                [permiso]="id_permiso"></app-moto-svg>
-                
+<p-toast position="top-center"></p-toast>
+<p-confirmDialog [style]="{width: '440px'}" [breakpoints]="{'640px': '95vw'}"></p-confirmDialog>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+
+                <!-- Encabezado -->
+                <header class="iv-header">
+                    <button type="button" class="iv-volver" (click)="volver()" aria-label="Volver al permiso">
+                        <i class="pi pi-arrow-left"></i>
+                    </button>
+                    <div class="iv-titulo">
+                        <span class="iv-etiqueta">Permiso <ng-container *ngIf="permiso">{{permiso.prefijo}}-{{permiso.indicativo}}</ng-container></span>
+                        <h4>Inspección de vehículos</h4>
+                    </div>
+                    <button *ngIf="!cargando && editable" pButton type="button" icon="pi pi-plus" label="Agregar vehículo"
+                            (click)="abrirDialogo()"></button>
+                </header>
+
+                <div class="aviso" *ngIf="!cargando && !errorCarga && !editable">
+                    <i class="pi pi-lock"></i>
+                    <span *ngIf="permiso?.estado != 1">El permiso no está abierto; la inspección es de solo lectura.</span>
+                    <span *ngIf="permiso?.estado == 1">Solo el creador del permiso puede agregar vehículos e inspeccionarlos.</span>
+                </div>
+
+                <!-- Cargando -->
+                <ng-container *ngIf="cargando">
+                    <div class="iv-vehiculos"><span class="sk sk-veh" *ngFor="let s of [1,2]"></span></div>
+                    <div class="iv-item" *ngFor="let s of [1,2,3,4]"><span class="sk sk-linea"></span><span class="sk sk-btns"></span></div>
+                </ng-container>
+
+                <!-- Error -->
+                <div class="estado-box estado-error" *ngIf="errorCarga">
+                    <i class="pi pi-exclamation-circle"></i>
+                    <div>
+                        <h5>{{errorCarga}}</h5>
+                        <button pButton type="button" icon="pi pi-refresh" label="Reintentar" (click)="cargar()"></button>
+                    </div>
+                </div>
+
+                <ng-container *ngIf="!cargando && !errorCarga">
+
+                    <!-- Sin vehículos -->
+                    <div class="estado-box estado-vacio" *ngIf="!vehiculos.length">
+                        <span class="vacio-icono">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 16.5V11l2.2-4.4A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.1L21 11v5.5"/>
+                                <path d="M3 16.5h18M3 11h18"/>
+                                <circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h5>No hay vehículos en este permiso</h5>
+                            <p *ngIf="editable">Si la labor requiere desplazarse, use <b>Agregar vehículo</b> e indique conductor y kilometraje.</p>
+                        </div>
+                    </div>
+
+                    <!-- Vehículos del permiso -->
+                    <div class="iv-vehiculos" *ngIf="vehiculos.length">
+                        <button type="button" class="veh" *ngFor="let v of vehiculos; trackBy: trackVeh"
+                                [class.activo]="v === seleccionado" [class.quitando]="eliminando === v.permiso_vehiculo_id"
+                                [attr.aria-pressed]="v === seleccionado" (click)="seleccionar(v)">
+                            <div class="veh-top">
+                                <span class="placa">{{v.placa}}</span>
+                                <span class="veh-tipo">{{v.tipo | titlecase}}</span>
+                                <span *ngIf="editable" class="veh-quitar" role="button" tabindex="0"
+                                      pTooltip="Quitar del permiso" tooltipPosition="left"
+                                      [attr.aria-label]="'Quitar ' + v.placa"
+                                      (click)="confirmarQuitar(v, $event)" (keydown.enter)="confirmarQuitar(v, $event)">
+                                    <i class="pi" [ngClass]="eliminando === v.permiso_vehiculo_id ? 'pi-spin pi-spinner' : 'pi-trash'"></i>
+                                </span>
+                            </div>
+                            <div class="veh-datos">
+                                <span><i class="pi pi-user"></i> {{v.conductor || 'Sin conductor'}}</span>
+                                <span><i class="pi pi-compass"></i> {{v.kilometro != null ? (v.kilometro | number:'1.0-0') + ' km' : '—'}}</span>
+                            </div>
+                            <div class="veh-progreso">
+                                <div class="barra"><span [style.width.%]="progreso(v)" [class.completo]="progreso(v) === 100"></span></div>
+                                <span class="veh-pct">{{respondidos(v)}}/{{v.inspeccion.length}}</span>
+                                <span class="veh-malos" *ngIf="malos(v)"><i class="pi pi-exclamation-triangle"></i> {{malos(v)}}</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Inspección del vehículo seleccionado -->
+                    <section class="iv-inspeccion" *ngIf="seleccionado as v">
+
+                        <div class="iv-sub">
+                            <h5>Inspección de <span class="placa placa-sm">{{v.placa}}</span></h5>
+                            <span class="iv-sub-info">{{v.tarjeta}}<ng-container *ngIf="v.color"> · {{v.color}}</ng-container></span>
+                        </div>
+
+                        <div class="alerta-malo" *ngIf="malos(v)">
+                            <i class="pi pi-exclamation-triangle"></i>
+                            <span><b>{{malos(v)}}</b> {{malos(v) === 1 ? 'ítem está' : 'ítems están'}} en mal estado. Repórtelo antes de usar el vehículo.</span>
+                        </div>
+
+                        <!-- Categorías -->
+                        <div class="cats" role="tablist">
+                            <button type="button" role="tab" class="cat" *ngFor="let c of v.categorias"
+                                    [class.activa]="c.nombre === categoriaActiva" [attr.aria-selected]="c.nombre === categoriaActiva"
+                                    (click)="categoriaActiva = c.nombre">
+                                <span class="cat-estado" [class.ok]="categoriaCompleta(c) && !contar(c).malos" [class.mal]="contar(c).malos > 0">
+                                    <i class="pi" [ngClass]="contar(c).malos ? 'pi-exclamation-triangle' : (categoriaCompleta(c) ? 'pi-check' : 'pi-circle')"></i>
+                                </span>
+                                <span class="cat-nombre">{{c.nombre}}</span>
+                                <span class="cat-cuenta">{{trailerNoAplica(c) ? 'N/A' : contar(c).hechos + '/' + c.items.length}}</span>
+                            </button>
+                        </div>
+
+                        <ng-container *ngIf="categoria as c">
+                            <div class="cat-head">
+                                <!-- Trailer: ¿aplica? -->
+                                <button type="button" class="no-aplica" *ngIf="c.esTrailer"
+                                        [class.on]="trailerNoAplica(c)" [disabled]="!editable"
+                                        role="switch" [attr.aria-checked]="trailerNoAplica(c)" (click)="alternarTrailer(c)">
+                                    <span class="switch"><span></span></span>
+                                    <span><b>No llevo trailer</b> — marcar toda esta sección como No aplica</span>
+                                </button>
+
+                                <button *ngIf="editable && !trailerNoAplica(c) && contar(c).hechos < c.items.length"
+                                        pButton type="button" icon="pi pi-check-square" label="Pendientes en Bueno"
+                                        class="p-button-text p-button-sm p-button-success todo-bueno"
+                                        (click)="todoBueno(c)"></button>
+                            </div>
+
+                            <ul class="iv-lista" [class.apagada]="trailerNoAplica(c)">
+                                <li class="iv-item" *ngFor="let i of c.items; trackBy: trackItem"
+                                    [class.bueno]="i.inspeccion === 'Bueno'" [class.malo]="i.inspeccion === 'Malo'"
+                                    [class.na]="i.inspeccion === 'Na'">
+                                    <span class="iv-nombre">{{i.nombre}}</span>
+                                    <span class="na-tag" *ngIf="i.inspeccion === 'Na'">No aplica</span>
+                                    <div class="iv-opciones" *ngIf="i.inspeccion !== 'Na'" role="group" [attr.aria-label]="i.nombre">
+                                        <button type="button" class="op op-bueno" [class.activa]="i.inspeccion === 'Bueno'"
+                                                [attr.aria-pressed]="i.inspeccion === 'Bueno'" [disabled]="!editable"
+                                                (click)="marcar(i, 'Bueno')"><i class="pi pi-check-circle"></i> Bueno</button>
+                                        <button type="button" class="op op-malo" [class.activa]="i.inspeccion === 'Malo'"
+                                                [attr.aria-pressed]="i.inspeccion === 'Malo'" [disabled]="!editable"
+                                                (click)="marcar(i, 'Malo')"><i class="pi pi-ban"></i> Malo</button>
+                                    </div>
+                                </li>
+                            </ul>
+                        </ng-container>
+                    </section>
+                </ng-container>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barra de guardado -->
+<div class="iv-barra" *ngIf="editable && pendientes > 0">
+    <span><i class="pi pi-pencil"></i> {{pendientes}} {{pendientes === 1 ? 'cambio sin guardar' : 'cambios sin guardar'}}</span>
+    <div class="iv-barra-acciones">
+        <button pButton type="button" label="Descartar" class="p-button-text p-button-secondary" [disabled]="guardando" (click)="descartar()"></button>
+        <button pButton type="button" icon="pi pi-save" [label]="guardando ? 'Guardando…' : 'Guardar'"
+                [loading]="guardando" [disabled]="guardando" (click)="guardar()"></button>
+    </div>
+</div>
+
+<!-- Agregar vehículo -->
+<p-dialog header="Agregar vehículo" [(visible)]="dialogo" [modal]="true" [draggable]="false" [resizable]="false"
+          [style]="{width: '460px'}" [breakpoints]="{'640px': '95vw'}">
+    <div class="form">
+        <label for="f-veh">Vehículo</label>
+        <p-dropdown inputId="f-veh" [options]="flotaDisponible" [(ngModel)]="nuevo.vehiculo" optionLabel="etiqueta"
+                    [filter]="true" filterBy="etiqueta" placeholder="Buscar por placa…" [showClear]="true"
+                    emptyFilterMessage="Sin resultados" emptyMessage="No hay vehículos disponibles"
+                    appendTo="body" styleClass="w-100"></p-dropdown>
+        <small class="ayuda" *ngIf="nuevo.vehiculo?.ultimo_km">Último kilometraje registrado: <b>{{nuevo.vehiculo.ultimo_km | number:'1.0-0'}} km</b></small>
+
+        <label for="f-cond">Conductor</label>
+        <p-dropdown inputId="f-cond" [options]="conductores" [(ngModel)]="nuevo.conductor_id" optionLabel="user" optionValue="id"
+                    placeholder="Seleccione un integrante" emptyMessage="Agregue integrantes al permiso primero"
+                    appendTo="body" styleClass="w-100"></p-dropdown>
+
+        <label for="f-km">Kilometraje actual</label>
+        <p-inputNumber inputId="f-km" [(ngModel)]="nuevo.kilometraje" [min]="1" [useGrouping]="true" suffix=" km"
+                       placeholder="Ej. 45.300" styleClass="w-100"></p-inputNumber>
+        <small class="ayuda advertencia" *ngIf="kmMenorAlUltimo">
+            <i class="pi pi-exclamation-triangle"></i> Es menor al último registrado.
+        </small>
+    </div>
+
+    <ng-template pTemplate="footer">
+        <button pButton type="button" label="Cancelar" class="p-button-text" (click)="dialogo = false" [disabled]="agregando"></button>
+        <button pButton type="button" icon="pi pi-check" label="Agregar" [disabled]="!nuevoValido || agregando"
+                [loading]="agregando" (click)="agregarVehiculo()"></button>
+    </ng-template>
+</p-dialog>

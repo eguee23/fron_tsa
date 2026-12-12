@@ -1,60 +1,109 @@
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-subtitle">Reporte diario por permisos</h4>
-                <div class="row">
-                    <div class="col-md-6">
-                        <label for="">Seleccione fecha</label>
-                        <span class="p-fluid">
-                            <p-calendar [(ngModel)]="value"></p-calendar>
-                        </span>
-                    </div>
-                    <div class="col-md-2">
-                        <label for="" class="text-white">buscar</label>
-                        <span class="p-fluid">
-                            <button pButton label="Buscar" class="p-button-help mb-2" icon="pi pi-chart-bar" [disabled]="!value" (click)="search()"></button>
-                        </span>
-             
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-12">
-                        <p-table
-                        *ngIf="listVehiculo.length"
-                        #listVehiculosReporte   
-                        [value]="listVehiculo"
-                        [paginator] = "true" 
-                        [rows]      =   "10"
-                        [showCurrentPageReport] = "true"
-                        currentPageReportTemplate ="Mostrando {first} de {last} de {totalRecords} resultados"
-                        [rowsPerPageOptions]="[10,25,50]"
-                      >
-                      <ng-template pTemplate="header">
-                        <tr>
-                            <th>Item</th>
-                            <th>Número Permiso</th>
-                            <th>Lugar</th>
-                            <th>Conductor</th>
-                            <th>Vehiculo</th>
-                            <th>Kilometraje</th>
-                        </tr>
-                      </ng-template>
-                      <ng-template pTemplate="body" let-vehi>
-                        <tr>
-                            <td>{{vehi.id_permiso}}</td>
-                            <td>{{vehi.prefijo}} {{vehi.indicativo}}</td>
-                            <td>{{vehi.lugar_de_trabajo}}</td>
-                            <td>{{vehi.user}}</td>
-                            <td>{{vehi.vehiculo_placa}} / Modelo: {{vehi.vehiculo_modelo}} / Cilindraje: {{vehi.vehiculo_cilindraje}}</td>
-                            <td>{{vehi.kilometro}}</td>
-                        </tr>
-                      </ng-template>
-                        </p-table>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="filtros">
+    <div class="nav-fecha">
+        <button pButton type="button" class="p-button-outlined p-button-secondary" icon="pi pi-chevron-left"
+                (click)="mover(-1)" aria-label="Día anterior" pTooltip="Día anterior"></button>
+        <p-calendar [(ngModel)]="fecha" dateFormat="dd/mm/yy" [maxDate]="hoy" [readonlyInput]="true"
+                    (onSelect)="buscar()" styleClass="cal-fecha"></p-calendar>
+        <button pButton type="button" class="p-button-outlined p-button-secondary" icon="pi pi-chevron-right"
+                (click)="mover(1)" [disabled]="esHoy" aria-label="Día siguiente" pTooltip="Día siguiente"></button>
+        <span class="dia-texto">{{fecha | date:"EEEE d 'de' MMMM":'':'es'}}</span>
+        <button *ngIf="!esHoy" pButton type="button" class="p-button-text" label="Hoy" (click)="fecha = hoy; buscar()"></button>
     </div>
+    <label class="switch" *ngIf="filas.length">
+        <p-inputSwitch [(ngModel)]="soloHallazgos"></p-inputSwitch> Solo con novedades
+    </label>
+    <span class="flex-1"></span>
+    <button pButton type="button" class="p-button-outlined" icon="pi pi-download" label="Exportar"
+            [disabled]="!visibles.length" (click)="exportar()"></button>
 </div>
+
+<div class="cg-card cg-vacio" *ngIf="error"><i class="pi pi-exclamation-circle"></i>{{error}}</div>
+
+<ng-container *ngIf="!error">
+    <div class="cg-kpis" [class.cargando]="cargando">
+        <div class="cg-kpi"><span>Vehículos en uso</span><b>{{vehiculosDistintos}}</b><small>En {{permisosDistintos}} permiso(s)</small></div>
+        <div class="cg-kpi"><span>Km del día</span><b>{{num(kmDia)}}</b><small>Frente a la lectura anterior</small></div>
+        <div class="cg-kpi" [class.alerta]="conHallazgos > 0"><span>Con hallazgos</span><b>{{conHallazgos}}</b><small>Ítems en "Malo"</small></div>
+        <div class="cg-kpi" [class.aviso]="sinOdometro > 0"><span>Sin odómetro</span><b>{{sinOdometro}}</b><small>No registraron kilometraje</small></div>
+    </div>
+
+    <div class="cg-card">
+        <p-table [value]="visibles" [loading]="cargando" responsiveLayout="scroll" styleClass="p-datatable-sm"
+                 [paginator]="visibles.length > 20" [rows]="20" dataKey="permiso_vehiculo_id">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th style="width:2.5rem"></th>
+                    <th>Vehículo</th>
+                    <th>Permiso</th>
+                    <th>Conductor</th>
+                    <th class="num">Odómetro</th>
+                    <th class="num">Km</th>
+                    <th>Inspección</th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-f let-expandido="expanded">
+                <tr>
+                    <td>
+                        <button type="button" pButton [pRowToggler]="f" class="p-button-text p-button-rounded p-button-sm p-button-secondary"
+                                [icon]="expandido ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-label="Detalle"></button>
+                    </td>
+                    <td>
+                        <i class="mdi tipo" [ngClass]="f.vehiculo_tipo === 'MOTOCICLETA' ? 'mdi-motorbike moto' : 'mdi-car'"></i>
+                        <b class="placa-txt">{{f.vehiculo_placa}}</b>
+                        <small class="cg-ayuda"> {{f.vehiculo_modelo}}</small>
+                    </td>
+                    <td>
+                        <span class="chip">{{f.prefijo}} {{f.indicativo}}</span>
+                        <small class="cg-ayuda d-block lugar">{{f.lugar_de_trabajo}}</small>
+                    </td>
+                    <td>{{f.user || '—'}}</td>
+                    <td class="num">
+                        <ng-container *ngIf="f.kilometro; else sinKm">{{num(f.kilometro)}}
+                            <i *ngIf="f.decima" class="pi pi-info-circle decima" [pTooltip]="'Se registró ' + num(f.kilometro_registrado) + ' (incluía la décima del odómetro)'"></i>
+                        </ng-container>
+                        <ng-template #sinKm><span class="cg-estado aviso"><i class="pi pi-minus-circle"></i> Sin dato</span></ng-template>
+                    </td>
+                    <td class="num">
+                        <ng-container *ngIf="!f.anomalia">{{f.recorrido === null ? '—' : num(f.recorrido)}}</ng-container>
+                        <span *ngIf="f.anomalia" class="cg-estado aviso"
+                              [pTooltip]="'Lectura anterior: ' + num(f.lectura_anterior) + ' km'">
+                            <i class="pi pi-exclamation-triangle"></i> {{f.anomalia === 'retroceso' ? 'Retroceso' : 'Fuera de rango'}}
+                        </span>
+                    </td>
+                    <td>
+                        <span *ngIf="f.hallazgos.length" class="cg-estado error"><i class="pi pi-times-circle"></i> {{f.hallazgos.length}} en "Malo"</span>
+                        <span *ngIf="!f.hallazgos.length" class="cg-estado ok"><i class="pi pi-check"></i> Sin hallazgos</span>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="rowexpansion" let-f>
+                <tr class="expansion">
+                    <td></td>
+                    <td colspan="6">
+                        <div class="det">
+                            <div>
+                                <span class="etq">Hallazgos</span>
+                                <ul *ngIf="f.hallazgos.length; else sinHall"><li *ngFor="let h of f.hallazgos"><i class="pi pi-times-circle"></i> {{h}}</li></ul>
+                                <ng-template #sinHall><p class="cg-ayuda">Todos los ítems de la inspección en "Bueno" o "N/A".</p></ng-template>
+                            </div>
+                            <div>
+                                <span class="etq">Kilometraje</span>
+                                <p>Lectura anterior: <b>{{num(f.lectura_anterior)}}</b> km<br>Lectura de hoy: <b>{{num(f.kilometro)}}</b> km
+                                    <span *ngIf="f.decima" class="cg-ayuda">(registrada como {{num(f.kilometro_registrado)}})</span></p>
+                            </div>
+                            <div>
+                                <span class="etq">Observaciones</span>
+                                <p>{{f.observaciones || 'Sin observaciones'}}</p>
+                                <small class="cg-ayuda">Registrado {{f.registrado | date:'h:mm a':'':'es'}}</small>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+                <tr><td colspan="7" class="cg-vacio"><i class="pi pi-inbox"></i>
+                    {{ soloHallazgos ? 'Ningún vehículo con novedades este día.' : 'No se usaron vehículos en permisos este día.' }}</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</ng-container>

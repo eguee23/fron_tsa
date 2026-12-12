@@ -1,105 +1,120 @@
-<p-toast></p-toast>
-<div class="row">
+<p-toast position="top-center"></p-toast>
+<p-confirmDialog [style]="{width: '420px'}" [breakpoints]="{'640px': '95vw'}"></p-confirmDialog>
 
+<div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
-                 
-                    <button type="button" class="btn btn-danger m-r-10 m-b-10" (click)="back()"><i class="mdi mdi-arrow-left-bold"></i></button>
-                    
-                    <button type="button" class="btn btn-primary m-r-10 m-b-10" (click)="openModalEmpleados()"><i class="mdi mdi-plus-box"></i></button>
-                 
-                <h6 class="card-subtitle">Usar <i class="mdi mdi-arrow-left-bold"></i> para regresar , <i class="mdi mdi-plus-box"></i> para agregar nuevo integrante a su permiso de trabajo</h6>
-                <!--tabla de empleados-->
-           <p-table 
-           [value]="listEmpleadoPermiso" 
-           [loading]="loading"
-           >
-            
-            <ng-template pTemplate="header">
-                <tr>
-                    <th>Nombre</th> 
-                    <th>Correo</th> 
-                    <th>Acción</th>
-                </tr>
-            </ng-template>
-            <ng-template pTemplate="body" let-empleado>
-                <tr>
-                    <td> {{empleado.user}}</td> 
-                    <td> {{empleado.email}}</td>
-                    <td> <i class="mdi mdi-delete cursor" (click)="deletePermisoEmpleado(empleado)"></i> </td>
-                </tr>
-            </ng-template>
-           </p-table>
-           <!--empleados-->
-            </div>
-        </div>
-    </div>
-</div>
 
+                <!-- Encabezado -->
+                <header class="int-header">
+                    <button type="button" class="int-volver" (click)="volver()" aria-label="Volver al permiso">
+                        <i class="pi pi-arrow-left"></i>
+                    </button>
+                    <div class="int-titulo">
+                        <span class="int-etiqueta">
+                            Permiso
+                            <ng-container *ngIf="permiso">{{permiso.prefijo}}-{{permiso.indicativo}}</ng-container>
+                        </span>
+                        <h4>Integrantes</h4>
+                    </div>
+                    <div class="int-resumen" *ngIf="!cargando && !errorCarga">
+                        <span class="chip"><i class="pi pi-users"></i> {{integrantes.length}}</span>
+                        <span class="chip chip-ok" pTooltip="Integrantes que ya firmaron" tooltipPosition="bottom">
+                            <i class="pi pi-pencil"></i> {{firmados}}/{{integrantes.length}}
+                        </span>
+                    </div>
+                </header>
 
+                <!-- Agregar integrante -->
+                <section class="int-agregar" *ngIf="!cargando && puedeEditar">
+                    <label for="buscar-empleado">Agregar integrante</label>
+                    <div class="p-fluid buscador">
+                        <p-autoComplete inputId="buscar-empleado"
+                            [(ngModel)]="seleccion"
+                            [suggestions]="sugerencias"
+                            (completeMethod)="buscar($event)"
+                            (onSelect)="agregar($event)"
+                            field="user"
+                            [minLength]="3"
+                            [delay]="350"
+                            [disabled]="agregando"
+                            placeholder="Escriba al menos 3 letras del nombre…"
+                            emptyMessage="Sin resultados (o ya está en el permiso)"
+                            [showEmptyMessage]="true">
+                            <ng-template let-emp pTemplate="item">
+                                <div class="sug-item">
+                                    <span class="avatar avatar-sm">{{iniciales(emp.user)}}</span>
+                                    <span class="sug-texto">
+                                        <span class="sug-nombre">{{emp.user}}</span>
+                                        <span class="sug-email">{{emp.email}}</span>
+                                    </span>
+                                </div>
+                            </ng-template>
+                        </p-autoComplete>
+                        <i class="pi pi-spin pi-spinner buscador-spin" *ngIf="agregando"></i>
+                    </div>
+                    <small class="ayuda">Un empleado solo puede estar en un permiso abierto a la vez.</small>
+                </section>
 
-<!--modal cargar empleados-->
-<div class="fondo-modal animated fadeIn fast" [class.oculto] = "modalEmpleados">
-    <div class="modal fade none-border  show" id="add-new-event" style="display: block; padding-right: 17px;">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title"><strong>Asociar</strong> Empleado</h4>
-                    <button type="button" class="close"  (click)="cerrarModalEmpleado()" aria-hidden="true">×</button>
+                <div class="aviso" *ngIf="!cargando && !errorCarga && permiso && !puedeEditar">
+                    <i class="pi pi-lock"></i>
+                    <span *ngIf="permiso.estado != 1">El permiso no está abierto; los integrantes no se pueden modificar.</span>
+                    <span *ngIf="permiso.estado == 1">Solo el creador del permiso puede agregar o quitar integrantes.</span>
                 </div>
-                <div class="modal-body">
-                   <form [formGroup]="formEmpleado">
-                    <span class="p-fluid">
-                        <p-autoComplete   
-                         [suggestions]="listEmpleados" 
-                         (completeMethod)="findEmpleadoQuery($event)" 
-                         field="user" [minLength]="3" 
-                         formControlName="empleado"
-                         (onSelect)="seleccionarEmpleado()"
-                         ></p-autoComplete></span>
-                   </form>
-                    <!--<p-table
-                        #dt1
-                        [value] ="listEmpleados"
-                        dataKey="id"
-                        [loading]="loading"
-                        [paginator]="true"
-                        [rows] = "10"
-                        responsiveLayout="scroll"
-                        [showCurrentPageReport]="true"
-                        currentPageReportTemplate="Motrando {first} de {last} {totalRecords} Resultados"
-                        [rowsPerPageOptions]="[10,25]" 
-                        styleClass="p-datatable-gridlines" 
-                    >
-                    <ng-template pTemplate="caption">
-                        <div class="flex">
-                            <button pButton label="Limpiar Filtros" class="p-button-outlined" icon="pi pi-filter-slash" (click)="clear(dt1)" ></button>
-                        </div>
-                    </ng-template>
-                    <ng-template pTemplate="header">
-                        <tr>
-                             
-                            <th>
-                                Nombre Empleado
-                            </th>  
-                        </tr>
-                        <tr>
-                            <th>
-                                <p-columnFilter type="text" field="user"></p-columnFilter>
-                            </th>
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-empleado>
-                        <tr>
-                            
-                            <td  (click)="seleccionarEmpleado(empleado)" class="cursor">{{empleado.user}}</td> 
-                        </tr>
-                    </ng-template>
-                                      
 
-                    </p-table>-->
+                <!-- Cargando -->
+                <ul class="int-lista" *ngIf="cargando">
+                    <li class="int-item skeleton" *ngFor="let s of [1,2,3]">
+                        <span class="sk sk-avatar"></span>
+                        <span class="sk-col"><span class="sk sk-line"></span><span class="sk sk-line corta"></span></span>
+                    </li>
+                </ul>
+
+                <!-- Error -->
+                <div class="estado-box estado-error" *ngIf="errorCarga">
+                    <i class="pi pi-wifi"></i>
+                    <div>
+                        <h5>No se pudieron cargar los integrantes</h5>
+                        <button pButton type="button" icon="pi pi-refresh" label="Reintentar" (click)="cargar()"></button>
+                    </div>
                 </div>
+
+                <!-- Lista -->
+                <ng-container *ngIf="!cargando && !errorCarga">
+                    <div class="estado-box estado-vacio" *ngIf="!integrantes.length">
+                        <i class="pi pi-user-plus"></i>
+                        <div>Aún no hay integrantes en este permiso.</div>
+                    </div>
+
+                    <ul class="int-lista" *ngIf="integrantes.length">
+                        <li class="int-item" *ngFor="let i of integrantes; trackBy: trackById"
+                            [class.quitando]="eliminando === i.id_permisos_empleado">
+                            <span class="avatar" [class.avatar-creador]="esCreadorDelPermiso(i)">{{iniciales(i.user)}}</span>
+
+                            <span class="int-datos">
+                                <span class="int-nombre">{{i.user}}</span>
+                                <span class="int-email">{{i.email}}</span>
+                            </span>
+
+                            <span class="int-badges">
+                                <span class="badge b-creador" *ngIf="esCreadorDelPermiso(i)"><i class="pi pi-star-fill"></i> Creador</span>
+                                <span class="badge b-firmado" *ngIf="i.firma"><i class="pi pi-check"></i> Firmó</span>
+                                <span class="badge b-pendiente" *ngIf="!i.firma"><i class="pi pi-clock"></i> Sin firma</span>
+                            </span>
+
+                            <button *ngIf="puedeEditar && !esCreadorDelPermiso(i)"
+                                    pButton type="button" icon="pi pi-trash"
+                                    class="p-button-rounded p-button-text p-button-danger"
+                                    [loading]="eliminando === i.id_permisos_empleado"
+                                    [disabled]="!!eliminando"
+                                    pTooltip="Quitar del permiso" tooltipPosition="left"
+                                    [attr.aria-label]="'Quitar a ' + i.user"
+                                    (click)="confirmarQuitar(i)"></button>
+                        </li>
+                    </ul>
+                </ng-container>
+
             </div>
         </div>
     </div>

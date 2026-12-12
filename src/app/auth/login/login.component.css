@@ -1,33 +1,161 @@
-.login-register {
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-position: center center;
-  height: 100%;
-  width: 100%;
-  padding: 10% 0;
-  position: fixed; }
+/* Colores del logo Hannil */
+:host {
+    --cian: #08c0d5;
+    --morado: #72227f;
+    --magenta: #952482;
+    --coral: #f85a6e;
+    --grafito: #231f20;
+    --texto: #1f2430;
+    --suave: #6b7280;
+    --borde: #e3e5ea;
+    --degradado: linear-gradient(120deg, var(--cian) 0%, #3c6fb0 45%, var(--morado) 100%);
 
-.login-box {
-  width: 400px;
-  
-  margin: 0 auto; }
-  .login-box .footer {
-    width: 100%;
-    left: 0px;
-    right: 0px; }
-  .login-box .social {
     display: block;
-    margin-bottom: 30px; }
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
 
-#recoverform {
-  display: none; }
+.auth {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(380px, 46%) 1fr;
+    background: #fff;
+}
 
-.login-sidebar {
-  padding: 0px;
-  margin-top: 0px; }
-  .login-sidebar .login-box {
-    right: 0px;
-    position: absolute;
-    height: 100%; }
+/* ---------------------------------------------------------- panel de marca */
+.marca {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3rem 3.5rem;
+    color: #fff;
+    background: var(--grafito);
+}
+/* Halo con los colores del logo, sutil y sin imágenes */
+.marca-glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+        radial-gradient(60% 50% at 15% 10%, rgba(8, 192, 213, .35), transparent 70%),
+        radial-gradient(55% 45% at 90% 85%, rgba(149, 36, 130, .45), transparent 70%),
+        radial-gradient(35% 30% at 85% 15%, rgba(248, 90, 110, .18), transparent 70%);
+}
+.marca::after { /* retícula fina, aire corporativo */
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+    background-image:
+        linear-gradient(#fff 1px, transparent 1px),
+        linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+}
+.marca-contenido { position: relative; z-index: 1; margin: auto 0; max-width: 460px; }
+.marca-nombre {
+    display: inline-block; font-weight: 800; letter-spacing: .32em; font-size: .85rem;
+    padding: .4rem .8rem; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px;
+    color: rgba(255, 255, 255, .85);
+}
+.marca-nombre b {
+    background: var(--degradado); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.marca h1 {
+    font-size: 2.15rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em;
+    margin: 1.75rem 0 2rem; color: #fff;
+}
+.marca ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.marca li { display: flex; align-items: center; gap: .85rem; color: rgba(255, 255, 255, .82); font-size: 1rem; }
+.marca li i {
+    width: 2.25rem; height: 2.25rem; border-radius: 10px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .08); color: var(--cian); font-size: 1rem;
+}
+.marca-pie { position: relative; z-index: 1; font-size: .8rem; color: rgba(255, 255, 255, .45); letter-spacing: .05em; }
 
-  
+/* ------------------------------------------------------------- formulario */
+.panel {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2.5rem 1.5rem 1.5rem; background: #fafbfc;
+}
+.caja { width: 100%; max-width: 400px; margin: auto 0; }
+
+.logo { display: block; width: 112px; height: 112px; margin: 0 0 1.25rem -8px; }
+h2 { font-size: 1.75rem; font-weight: 700; color: var(--texto); margin: 0; letter-spacing: -.01em; }
+.sub { color: var(--suave); margin: .35rem 0 2rem; }
+
+.campo { margin-bottom: 1.25rem; }
+.campo label { display: block; font-size: .875rem; font-weight: 600; color: var(--texto); margin-bottom: .45rem; }
+.label-fila { display: flex; justify-content: space-between; align-items: baseline; }
+.link { font-size: .85rem; font-weight: 600; color: var(--morado); text-decoration: none; }
+.link:hover { color: var(--magenta); text-decoration: underline; }
+
+.control { position: relative; display: flex; align-items: center; }
+.control > i { position: absolute; left: .95rem; color: #9aa0ab; font-size: 1rem; pointer-events: none; }
+.control input {
+    width: 100%; height: 3rem; padding: 0 2.9rem 0 2.75rem;
+    border: 1px solid var(--borde); border-radius: 10px; background: #fff;
+    font-size: 1rem; color: var(--texto); outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.control input::placeholder { color: #b3b8c2; }
+.control input:focus { border-color: var(--cian); box-shadow: 0 0 0 4px rgba(8, 192, 213, .15); }
+.campo.invalido .control input { border-color: var(--coral); }
+.campo.invalido .control input:focus { box-shadow: 0 0 0 4px rgba(248, 90, 110, .15); }
+.campo small { display: block; color: #d6374d; font-size: .8rem; margin-top: .35rem; }
+
+.ojo {
+    position: absolute; right: .4rem; width: 2.3rem; height: 2.3rem; border: 0; border-radius: 8px;
+    background: transparent; color: #8a909b; cursor: pointer;
+}
+.ojo:hover { background: #f1f3f6; color: var(--texto); }
+.ojo:focus-visible, .btn-entrar:focus-visible, .link:focus-visible, .recordar input:focus-visible + .check {
+    outline: 2px solid var(--cian); outline-offset: 2px;
+}
+
+/* checkbox propio */
+.recordar {
+    display: flex; align-items: center; gap: .6rem; cursor: pointer; user-select: none;
+    font-size: .9rem; color: #4b5260; margin: .25rem 0 1.5rem;
+}
+.recordar input { position: absolute; opacity: 0; width: 0; height: 0; }
+.check {
+    width: 1.15rem; height: 1.15rem; border-radius: 5px; border: 1.5px solid #c5cad3; background: #fff;
+    display: inline-flex; align-items: center; justify-content: center; transition: all .15s;
+}
+.check i { font-size: .65rem; color: #fff; opacity: 0; }
+.recordar input:checked + .check { background: var(--morado); border-color: var(--morado); }
+.recordar input:checked + .check i { opacity: 1; }
+
+.alerta {
+    display: flex; gap: .55rem; align-items: center; padding: .75rem .9rem; margin-bottom: 1.1rem;
+    border-radius: 10px; background: #fff1f3; color: #b4233a; font-size: .9rem; border: 1px solid #ffd3da;
+}
+
+.btn-entrar {
+    width: 100%; height: 3rem; border: 0; border-radius: 10px; cursor: pointer;
+    background: var(--degradado); background-size: 140% 100%; background-position: 0 0;
+    color: #fff; font-size: 1rem; font-weight: 600; letter-spacing: .01em;
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    box-shadow: 0 8px 20px -8px rgba(114, 34, 127, .55);
+    transition: background-position .3s, transform .1s, box-shadow .2s;
+}
+.btn-entrar:hover:not(:disabled) { background-position: 100% 0; box-shadow: 0 10px 24px -8px rgba(114, 34, 127, .65); }
+.btn-entrar:active:not(:disabled) { transform: translateY(1px); }
+.btn-entrar:disabled { opacity: .7; cursor: progress; }
+
+.seguro { margin: 1.5rem 0 0; text-align: center; color: #9aa0ab; font-size: .8rem; }
+.seguro i { font-size: .75rem; margin-right: .25rem; }
+
+footer { color: #a3a8b2; font-size: .78rem; margin-top: 2rem; text-align: center; }
+
+/* ------------------------------------------------------------- responsive */
+@media (max-width: 900px) {
+    .auth { grid-template-columns: 1fr; }
+    .marca { display: none; }
+    .panel { background: #fff; padding-top: 3rem; }
+    .logo { margin: 0 auto 1rem; }
+    h2, .sub { text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-entrar, .control input, .check { transition: none; }
+}

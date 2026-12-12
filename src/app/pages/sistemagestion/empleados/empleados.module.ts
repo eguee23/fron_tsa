@@ -8,6 +8,8 @@ import { TableModule } from 'primeng/table';
 import {AutoCompleteModule} from 'primeng/autocomplete';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {ToastModule} from 'primeng/toast';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { TooltipModule } from 'primeng/tooltip';
 
 @NgModule({
   declarations: [EmpleadosComponent],
@@ -20,7 +22,9 @@ import {ToastModule} from 'primeng/toast';
     AutoCompleteModule,
     FormsModule,
     ReactiveFormsModule,
-    ToastModule
+    ToastModule,
+    ConfirmDialogModule,
+    TooltipModule
 
   ]
 })

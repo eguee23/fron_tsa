@@ -19,10 +19,6 @@ export class PreloadInterceptor implements HttpInterceptor {
 
   constructor(private preloadService:PreloadService , private _route:Router , private errorHandlingService: ErrorHandlingService) {}
 
-  get token():string
-  {
-    return localStorage.getItem('jwt') || '';
-  }
  
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -33,12 +29,14 @@ export class PreloadInterceptor implements HttpInterceptor {
       this.preloadService.show();
     }
 
-    const headers = new HttpHeaders({
-      'X-Auth-Token' : `${this.token}`
-    })
-
-    const reqClone =  request.clone({
-      headers
+    // La sesión viaja en la cookie HttpOnly (withCredentials). X-Requested-With es la
+    // protección CSRF que exige el backend. X-Skip-Loading es solo interno.
+    const reqClone = request.clone({
+      withCredentials: true,
+      headers: request.headers
+        .delete('X-Skip-Loading')
+        .delete('Authorization')
+        .set('X-Requested-With', 'XMLHttpRequest')
     });
     
 

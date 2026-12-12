@@ -6,7 +6,7 @@ const routepdf:Routes = [
     {
         path:':id/pdf',
         component:PdfPermidoComponent,
-        data:{titulo:'PDF permiso de trabajo'}
+        data:{titulo:'Documentos del permiso'}
     }
 ];
 

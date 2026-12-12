@@ -1,104 +1,157 @@
 <p-toast position="top-center"></p-toast>
+<p-confirmDialog [style]="{width: '440px'}" [breakpoints]="{'640px': '95vw'}"></p-confirmDialog>
+
 <div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
-                <div class="btn-group m-b-10 m-r-10" role="group" aria-label="Button group with nested dropdown">
-                    <button type="button" class="btn btn-danger font-18" (click)="back()"><i class="mdi mdi-arrow-left-bold"></i></button>
-                     
+
+                <!-- Encabezado -->
+                <header class="po-header">
+                    <button type="button" class="po-volver" (click)="volver()" aria-label="Volver al permiso">
+                        <i class="pi pi-arrow-left"></i>
+                    </button>
+                    <div class="po-titulo">
+                        <span class="po-etiqueta">
+                            Permiso <ng-container *ngIf="permiso">{{permiso.prefijo}}-{{permiso.indicativo}}</ng-container>
+                        </span>
+                        <h4>Preoperacional</h4>
+                    </div>
+                    <span class="chip" *ngIf="!cargando && !errorCarga">
+                        <i class="pi pi-check-square"></i> {{seccionesCompletas}}/{{secciones.length}} secciones
+                    </span>
+                </header>
+
+                <p class="po-intro" *ngIf="!cargando && !errorCarga && editable">
+                    Marque <b>solo los elementos que tiene en su poder</b> e indique su estado.
+                    Si una sección no aplica a su labor, active <b>“No aplica”</b>.
+                </p>
+
+                <div class="aviso" *ngIf="!cargando && !errorCarga && !editable">
+                    <i class="pi pi-lock"></i> El permiso no está abierto; el preoperacional es de solo lectura.
                 </div>
-                <h6 class="card-subtitle">Desplegue cada item para seleccionar el preoperacional ,solo elija los elementos que tenga en su poder; <i class="pi pi-ban"></i> en estao malo , <i class="pi pi-check-circle"></i> en estado bueno. 
-                En caso que su trabajo no aplique estos elementos, deberá buscar el item "No aplica" y seleccionarlo</h6>
-                 
+
+                <!-- Cargando -->
+                <ng-container *ngIf="cargando">
+                    <div class="po-tabs"><span class="sk sk-tab" *ngFor="let s of [1,2,3]"></span></div>
+                    <div class="po-item" *ngFor="let s of [1,2,3,4,5]"><span class="sk sk-linea"></span><span class="sk sk-btns"></span></div>
+                </ng-container>
+
+                <!-- Error -->
+                <div class="estado-box estado-error" *ngIf="errorCarga">
+                    <i class="pi pi-exclamation-circle"></i>
+                    <div>
+                        <h5>{{errorCarga}}</h5>
+                        <button pButton type="button" icon="pi pi-refresh" label="Reintentar" (click)="cargar()"></button>
+                    </div>
+                </div>
+
+                <ng-container *ngIf="!cargando && !errorCarga">
+
+                    <!-- Pestañas: ícono + rótulo corto + estado -->
+                    <div class="po-tabs" role="tablist" aria-label="Secciones del preoperacional">
+                        <button type="button" role="tab" *ngFor="let s of secciones" class="po-tab"
+                                [class.activa]="s.tipo === activa" [attr.aria-selected]="s.tipo === activa"
+                                [attr.aria-label]="s.titulo" (click)="activa = s.tipo">
+                            <span class="po-tab-icono">
+                                <ng-container *ngTemplateOutlet="iconoSeccion; context: {$implicit: s.tipo}"></ng-container>
+                            </span>
+                            <span class="po-tab-corto">{{s.corto}}</span>
+                            <span class="po-tab-mini" *ngIf="resumen(s) as r"
+                                  [class.ok]="r.completa && !r.malos" [class.mal]="r.malos > 0">
+                                {{r.noAplica ? 'No aplica' : (r.completa ? (r.buenos + r.malos) + ' marcados' : 'Pendiente')}}
+                            </span>
+                            <span class="po-tab-marca" *ngIf="resumen(s).completa" [class.mal]="resumen(s).malos > 0">
+                                <i class="pi" [ngClass]="resumen(s).malos > 0 ? 'pi-exclamation-triangle' : 'pi-check'"></i>
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- Subtítulo de la sección elegida -->
+                    <div class="po-subtitulo" *ngIf="seccion as s">
+                        <h5>{{s.titulo}}</h5>
+                        <p>{{s.descripcion}}</p>
+                    </div>
+
+                    <div class="alerta-malo" *ngIf="totalMalos > 0">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        <span><b>{{totalMalos}}</b> {{totalMalos === 1 ? 'elemento está' : 'elementos están'}} en mal estado. No los use; repórtelos a su supervisor.</span>
+                    </div>
+
+                    <!-- Sección activa -->
+                    <section *ngIf="seccion as s" role="tabpanel">
+
+                        <!-- No aplica -->
+                        <button type="button" class="no-aplica" *ngIf="s.noAplica"
+                                [class.on]="!!s.noAplica.inspeccion" [disabled]="!editable"
+                                role="switch" [attr.aria-checked]="!!s.noAplica.inspeccion"
+                                (click)="alternarNoAplica(s)">
+                            <span class="switch"><span></span></span>
+                            <span>
+                                <b>No aplica</b> — mi labor no requiere {{s.titulo | lowercase}}
+                            </span>
+                        </button>
+
+                        <ul class="po-lista" [class.apagada]="!!s.noAplica?.inspeccion">
+                            <li class="po-item" *ngFor="let item of s.items; trackBy: trackById"
+                                [class.bueno]="item.inspeccion === 'Bueno'" [class.malo]="item.inspeccion === 'Malo'">
+                                <span class="po-nombre">{{item.nombre}}</span>
+                                <div class="po-opciones" role="group" [attr.aria-label]="item.nombre">
+                                    <button type="button" class="op op-bueno" [class.activa]="item.inspeccion === 'Bueno'"
+                                            [attr.aria-pressed]="item.inspeccion === 'Bueno'" [disabled]="!editable"
+                                            (click)="marcar(item, 'Bueno', s)">
+                                        <i class="pi pi-check-circle"></i> Bueno
+                                    </button>
+                                    <button type="button" class="op op-malo" [class.activa]="item.inspeccion === 'Malo'"
+                                            [attr.aria-pressed]="item.inspeccion === 'Malo'" [disabled]="!editable"
+                                            (click)="marcar(item, 'Malo', s)">
+                                        <i class="pi pi-ban"></i> Malo
+                                    </button>
+                                </div>
+                            </li>
+                            <li class="po-vacio" *ngIf="!s.items.length">No hay elementos configurados en esta sección.</li>
+                        </ul>
+                    </section>
+                </ng-container>
+
             </div>
         </div>
     </div>
-</div> 
-<div class="row">
-    <div class="col-12">
-        
-        <div class="card">
-            <div class="card-body"> 
-                <p-accordion (onOpen)="onTabOpen($event)">
-                    <p-accordionTab header="Inspección de EPP">
-                       
-                        
-                         
-                            <div class="card">
-                                <div class="card-body">
-                                    
-                                    <h4 class="card-title"><span class="lstick"></span> Elementos de protección</h4>
-                                    <table class="table vm font-14">
-                                        <tbody>
-                                            <tr *ngFor="let item of listEPP">
-                                                <td class="b-0">{{item.nombre}}</td>
-                                                <td class="text-right font-medium b-0">
-                                                    <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-danger':item.inspeccion === 'Malo'}" icon="pi pi-ban" (click)="buenoMalo(item,'Malo' , 'epp')"> </button>
-                                                    <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-success':item.inspeccion === 'Bueno'}" icon="pi pi-check-circle" (click)="buenoMalo(item,'Bueno' , 'epp')"></button>  </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                             
-            
-                        
+</div>
 
-
-                    </p-accordionTab>
-                    <p-accordionTab header="Inspección de EPCC">
-                         
-                         
-                                <div class="card">
-                                    <div class="card-body">
-                                        
-                                        <h4 class="card-title"><span class="lstick"></span> Elementos de protección contra caidas</h4>
-                                        <table class="table vm font-14">
-                                            <tbody>
-                                                <tr *ngFor="let item of listEPCC">
-                                                    <td class="b-0">{{item.nombre}}</td>
-                                                    <td class="text-right font-medium b-0">
-                                                        <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-danger':item.inspeccion === 'Malo'}" icon="pi pi-ban" (click)="buenoMalo(item,'Malo' , 'epcc')"> </button>
-                                                        <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-success':item.inspeccion === 'Bueno'}" icon="pi pi-check-circle" (click)="buenoMalo(item,'Bueno','epcc')"></button>  </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                        
-                        
-                    </p-accordionTab>
-                    <p-accordionTab header="Inspección de Herramientas">
-                           
-                        
-                            <div class="card">
-                                <div class="card-body">
-                                    <h4 class="card-title"><span class="lstick"></span> Herramientas</h4>
-                                       
-                                        <table class="table vm font-14">
-                                            <tbody>
-                                                <tr *ngFor="let item of listHerramienta">
-                                                    <td class="b-0">{{item.nombre}}</td>
-                                                    <td class="text-right font-medium b-0">
-                                                        <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-danger':item.inspeccion === 'Malo'}" icon="pi pi-ban" (click)="buenoMalo(item,'Malo' , 'herramientas')"> </button>
-                                                        <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-success':item.inspeccion === 'Bueno'}" icon="pi pi-check-circle" (click)="buenoMalo(item,'Bueno' , 'herramientas')"></button>  </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                </div>
-                            </div>
-                    
-                        
-                    </p-accordionTab>
-                 
-                </p-accordion>
-            </div>
-        </div>
-         
-        
+<!-- Barra de guardado: solo aparece con cambios pendientes -->
+<div class="po-barra" *ngIf="editable && pendientes > 0">
+    <span><i class="pi pi-pencil"></i> {{pendientes}} {{pendientes === 1 ? 'cambio sin guardar' : 'cambios sin guardar'}}</span>
+    <div class="po-barra-acciones">
+        <button pButton type="button" label="Descartar" class="p-button-text p-button-secondary" [disabled]="guardando" (click)="descartar()"></button>
+        <button pButton type="button" icon="pi pi-save" [label]="guardando ? 'Guardando…' : 'Guardar'"
+                [loading]="guardando" [disabled]="guardando" (click)="guardar()"></button>
     </div>
-</div> 
+</div>
 
- 
- 
- 
+<!-- Íconos SVG de cada sección (usan currentColor) -->
+<ng-template #iconoSeccion let-tipo>
+    <ng-container [ngSwitch]="tipo">
+        <!-- Casco -->
+        <svg *ngSwitchCase="'EPP'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 17.5h19"/>
+            <path d="M4.5 17.5V15a7.5 7.5 0 0 1 15 0v2.5"/>
+            <path d="M10 8V5.5h4V8"/>
+            <path d="M8 10.5c-.9 1.2-1.4 2.7-1.4 4.3M16 10.5c.9 1.2 1.4 2.7 1.4 4.3"/>
+        </svg>
+        <!-- Persona con línea de vida -->
+        <svg *ngSwitchCase="'EPCC'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2.5h12"/>
+            <path d="M12 2.5v4.2"/>
+            <circle cx="12" cy="8.6" r="1.9"/>
+            <path d="M12 10.5v5"/>
+            <path d="M8 12.5l4 1.5 4-1.5"/>
+            <path d="M9 21.5l3-6 3 6"/>
+            <path d="M10.2 13.6l3.6 1.9"/>
+        </svg>
+        <!-- Llave y destornillador -->
+        <svg *ngSwitchCase="'Herramientas'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.5 6.5a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.4-3.4a5.5 5.5 0 0 1-7.3 7.3l-6.7 6.7a2 2 0 0 1-2.8-2.8l6.7-6.7a5.5 5.5 0 0 1 7.3-7.3z"/>
+        </svg>
+    </ng-container>
+</ng-template>

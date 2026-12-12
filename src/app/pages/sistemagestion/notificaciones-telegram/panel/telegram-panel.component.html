@@ -1,0 +1,231 @@
+<p-toast></p-toast>
+
+<div class="tg-header">
+    <span class="tg-logo"><i class="pi pi-send"></i></span>
+    <div class="tg-titulo">
+        <h4>Notificaciones por Telegram</h4>
+        <span>Envío del código para firmar permisos de trabajo</span>
+    </div>
+    <ng-container *ngIf="config">
+        <span class="estado" [class.on]="config.activo">
+            <i class="pi" [ngClass]="config.activo ? 'pi-check-circle' : 'pi-pause'"></i>
+            {{ config.activo ? 'Activo' : 'Inactivo' }}
+        </span>
+        <a *ngIf="config.bot_enlace" class="estado bot" [href]="config.bot_enlace" target="_blank" rel="noopener">
+            &#64;{{config.bot_username}}
+        </a>
+    </ng-container>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <p-tabView (onChange)="onTab($event.index)">
+
+            <!-- ================================================= BOT -->
+            <p-tabPanel header="Bot" leftIcon="pi pi-cog">
+                <div class="tg-grid">
+                    <div>
+                        <div class="seccion">
+                            <h5>1. Token del bot</h5>
+                            <p class="ayuda">
+                                En Telegram abra <a href="https://t.me/BotFather" target="_blank" rel="noopener">&#64;BotFather</a>,
+                                envíe <code>/newbot</code>, siga los pasos y pegue aquí el token que le entrega.
+                            </p>
+                            <div class="token-actual" *ngIf="config?.token_oculto">
+                                <i class="pi pi-lock"></i> Token guardado: <code>{{config?.token_oculto}}</code>
+                            </div>
+                            <div class="token-fila">
+                                <span class="p-input-icon-right token-input">
+                                    <i class="pi clic" [ngClass]="verToken ? 'pi-eye-slash' : 'pi-eye'" (click)="verToken = !verToken"></i>
+                                    <input pInputText [type]="verToken ? 'text' : 'password'" [(ngModel)]="token" autocomplete="off"
+                                           [placeholder]="config?.configurado ? 'Dejar vacío para conservar el actual' : '123456789:AAH...'" />
+                                </span>
+                                <button pButton type="button" class="p-button-outlined" icon="pi pi-bolt" label="Probar"
+                                        [loading]="probando" [disabled]="!tokenCambiado && !config?.configurado" (click)="probar()"></button>
+                            </div>
+                            <small class="ok" *ngIf="botProbado"><i class="pi pi-check"></i> Conectado a {{botProbado.nombre}} (&#64;{{botProbado.username}})</small>
+                        </div>
+
+                        <div class="seccion">
+                            <h5>2. Mensaje</h5>
+                            <div class="variables">
+                                <span class="ayuda">Insertar:</span>
+                                <button *ngFor="let v of variables" type="button" class="var" (click)="insertarVariable(v, area)">{{v}}</button>
+                            </div>
+                            <textarea #area pInputTextarea [(ngModel)]="plantilla" rows="8" class="w-full plantilla"></textarea>
+                            <div class="fila-entre">
+                                <small class="ayuda">Admite <code>&lt;b&gt;</code>, <code>&lt;i&gt;</code> y <code>&lt;code&gt;</code>. <b>{{'{'}}codigo{{'}'}}</b> es obligatorio.</small>
+                                <button pButton type="button" class="p-button-text p-button-sm" label="Restaurar predeterminado" (click)="restaurarPlantilla()"></button>
+                            </div>
+                        </div>
+
+                        <div class="seccion activar">
+                            <p-inputSwitch [(ngModel)]="activo" inputId="activo"></p-inputSwitch>
+                            <label for="activo">
+                                <b>Enviar el código de firma por Telegram</b>
+                                <span class="ayuda">Se envía además del correo a los usuarios vinculados.</span>
+                            </label>
+                        </div>
+
+                        <button pButton type="button" icon="pi pi-save" label="Guardar configuración"
+                                [loading]="guardando" (click)="guardar()"></button>
+                    </div>
+
+                    <!-- vista previa -->
+                    <aside class="preview">
+                        <span class="preview-label">Vista previa</span>
+                        <div class="telefono">
+                            <div class="chat-top">
+                                <span class="avatar"><i class="pi pi-send"></i></span>
+                                {{ config?.bot_username ? '@' + config?.bot_username : 'Su bot' }}
+                            </div>
+                            <div class="chat">
+                                <div class="burbuja" [innerHTML]="vistaPrevia"></div>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </p-tabPanel>
+
+            <!-- ============================================ USUARIOS -->
+            <p-tabPanel header="Usuarios" leftIcon="pi pi-users">
+                <div class="aviso" *ngIf="!config?.configurado">
+                    <i class="pi pi-info-circle"></i> Configure el token del bot en la pestaña <b>Bot</b> para poder vincular usuarios.
+                </div>
+
+                <div class="resumen">
+                    <div><b>{{totalVinculados}}</b><span>vinculados</span></div>
+                    <div><b>{{totalPendientes}}</b><span>enlaces pendientes</span></div>
+                    <div><b>{{usuarios.length - totalVinculados}}</b><span>sin Telegram</span></div>
+                </div>
+
+                <div class="como">
+                    <i class="pi pi-question-circle"></i>
+                    <span>
+                        <b>Cómo vincular:</b> genere el enlace del usuario y envíeselo. Cuando lo abra y pulse <b>Iniciar</b>,
+                        presione <b>Sincronizar</b> (o se vinculará solo la próxima vez que pida un código de firma).
+                    </span>
+                </div>
+
+                <div class="toolbar">
+                    <span class="p-input-icon-left buscar">
+                        <i class="pi pi-search"></i>
+                        <input pInputText type="text" [(ngModel)]="filtro" placeholder="Buscar usuario, correo o @usuario" />
+                    </span>
+                    <button pButton type="button" icon="pi pi-refresh" label="Sincronizar" [loading]="sincronizando"
+                            [disabled]="!config?.configurado" (click)="sincronizar()"
+                            pTooltip="Revisa quién abrió su enlace en Telegram" tooltipPosition="left"></button>
+                </div>
+
+                <p-table [value]="usuariosFiltrados" [loading]="cargandoUsuarios" [paginator]="usuariosFiltrados.length > 15" [rows]="15"
+                         responsiveLayout="scroll" styleClass="p-datatable-sm">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Telegram</th>
+                            <th>Desde</th>
+                            <th class="acciones-col">Acciones</th>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-u>
+                        <tr>
+                            <td>
+                                <div class="nombre">{{u.user}}</div>
+                                <small class="ayuda">{{u.email}}</small>
+                            </td>
+                            <td>
+                                <ng-container *ngIf="u.vinculado">
+                                    <p-tag severity="success" icon="pi pi-check" value="Vinculado"></p-tag>
+                                    <small class="tg-user">{{ u.telegram_username ? '@' + u.telegram_username : u.telegram_nombre }}</small>
+                                </ng-container>
+                                <p-tag *ngIf="!u.vinculado && u.enlace_pendiente" severity="warning" icon="pi pi-clock" value="Enlace enviado"
+                                       class="clic" (click)="verEnlace(u)" pTooltip="Ver enlace"></p-tag>
+                                <p-tag *ngIf="!u.vinculado && !u.enlace_pendiente" severity="info" value="Sin vincular" styleClass="gris"></p-tag>
+                            </td>
+                            <td><small>{{ u.vinculado_at ? (u.vinculado_at | date:'dd/MM/yyyy') : '—' }}</small></td>
+                            <td class="acciones">
+                                <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-link"
+                                        [label]="u.vinculado ? 'Nuevo enlace' : 'Enlace'" [disabled]="!config?.configurado || ocupado.has(u.id)"
+                                        (click)="generarEnlace(u)"></button>
+                                <button pButton type="button" class="p-button-sm p-button-text" icon="pi pi-send"
+                                        *ngIf="u.vinculado" [disabled]="ocupado.has(u.id)" (click)="prueba(u)"
+                                        pTooltip="Enviar mensaje de prueba"></button>
+                                <button pButton type="button" class="p-button-sm p-button-text p-button-secondary" icon="pi pi-pencil"
+                                        *ngIf="!u.vinculado" [disabled]="!config?.configurado" (click)="abrirManual(u)"
+                                        pTooltip="Vincular con chat id"></button>
+                                <button pButton type="button" class="p-button-sm p-button-text p-button-danger" icon="pi pi-times"
+                                        *ngIf="u.vinculado" [disabled]="ocupado.has(u.id)" (click)="desvincular(u)"
+                                        pTooltip="Desvincular"></button>
+                            </td>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="emptymessage">
+                        <tr><td colspan="4" class="vacio">No hay usuarios que coincidan.</td></tr>
+                    </ng-template>
+                </p-table>
+            </p-tabPanel>
+
+            <!-- =========================================== HISTORIAL -->
+            <p-tabPanel header="Historial" leftIcon="pi pi-history">
+                <div class="toolbar derecha">
+                    <button pButton type="button" class="p-button-outlined p-button-sm" icon="pi pi-refresh" label="Actualizar"
+                            [loading]="cargandoHistorial" (click)="cargarHistorial()"></button>
+                </div>
+                <p-table [value]="historial" [loading]="cargandoHistorial" [paginator]="historial.length > 20" [rows]="20"
+                         responsiveLayout="scroll" styleClass="p-datatable-sm">
+                    <ng-template pTemplate="header">
+                        <tr><th>Fecha</th><th>Usuario</th><th>Tipo</th><th>Permiso</th><th>Estado</th><th>Detalle</th></tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-h>
+                        <tr>
+                            <td><small>{{h.created_at | date:'dd/MM/yyyy HH:mm'}}</small></td>
+                            <td>{{h.user || '—'}}</td>
+                            <td>{{tipoTexto(h.tipo)}}</td>
+                            <td>{{h.id_permiso || '—'}}</td>
+                            <td><p-tag [severity]="h.estado === 'enviado' ? 'success' : 'danger'" [value]="h.estado"></p-tag></td>
+                            <td><small class="ayuda">{{h.detalle}}</small></td>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="emptymessage">
+                        <tr><td colspan="6" class="vacio">Aún no hay envíos.</td></tr>
+                    </ng-template>
+                </p-table>
+                <small class="ayuda">El historial nunca guarda el código enviado.</small>
+            </p-tabPanel>
+        </p-tabView>
+    </div>
+</div>
+
+<!-- Enlace de vinculación -->
+<p-dialog header="Enlace de vinculación" [visible]="!!enlaceDialogo" (visibleChange)="!$event && (enlaceDialogo = null)"
+          [modal]="true" [style]="{width: '480px'}" [breakpoints]="{'640px': '95vw'}">
+    <ng-container *ngIf="enlaceDialogo">
+        <p>Envíe este enlace a <b>{{enlaceDialogo.usuario.user}}</b>. Debe abrirlo en el teléfono donde tiene Telegram y pulsar <b>Iniciar</b>.</p>
+        <div class="enlace-caja">
+            <code>{{enlaceDialogo.enlace}}</code>
+            <button pButton type="button" class="p-button-sm" icon="pi pi-copy" (click)="copiar(enlaceDialogo.enlace)" pTooltip="Copiar"></button>
+        </div>
+        <small class="ayuda">Vence el {{enlaceDialogo.expira | date:'dd/MM/yyyy HH:mm'}}. Si genera uno nuevo, este deja de funcionar.</small>
+    </ng-container>
+    <ng-template pTemplate="footer">
+        <a *ngIf="enlaceDialogo" pButton class="p-button-success p-button-outlined" icon="pi pi-whatsapp" label="Enviar por WhatsApp"
+           [href]="mensajeWhatsapp" target="_blank" rel="noopener"></a>
+        <button pButton type="button" label="Listo" (click)="enlaceDialogo = null"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Vínculo manual -->
+<p-dialog header="Vincular con chat id" [visible]="!!manualDialogo" (visibleChange)="!$event && (manualDialogo = null)"
+          [modal]="true" [style]="{width: '420px'}" [breakpoints]="{'640px': '95vw'}">
+    <ng-container *ngIf="manualDialogo">
+        <p>Si ya conoce el <b>chat id</b> de {{manualDialogo.user}}, ingréselo. El usuario debe haber pulsado <b>Iniciar</b> en el bot.</p>
+        <input pInputText type="text" inputmode="numeric" class="w-full" [(ngModel)]="chatIdManual" placeholder="Ej. 123456789"
+               (keyup.enter)="vincularManual()" />
+        <small class="ayuda">Se enviará un mensaje de confirmación; si falla, no se guarda.</small>
+    </ng-container>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" class="p-button-text" label="Cancelar" (click)="manualDialogo = null"></button>
+        <button pButton type="button" label="Vincular" icon="pi pi-check" [loading]="vinculandoManual"
+                [disabled]="!chatIdManual.trim()" (click)="vincularManual()"></button>
+    </ng-template>
+</p-dialog>

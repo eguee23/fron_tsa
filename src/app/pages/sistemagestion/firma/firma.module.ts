@@ -18,6 +18,8 @@ import {AccordionModule} from 'primeng/accordion';
 import {TreeModule} from 'primeng/tree';
 import {AutoCompleteModule} from 'primeng/autocomplete';
 import { FirmaJefesComponent } from './firma-jefes/firma-jefes.component';
+import { TooltipModule } from 'primeng/tooltip';
+import { CheckboxModule } from 'primeng/checkbox';
 @NgModule({
   declarations: [
     FirmaEmpleadoComponent,
@@ -40,7 +42,9 @@ import { FirmaJefesComponent } from './firma-jefes/firma-jefes.component';
     FormsModule,
     AutoCompleteModule,
     AccordionModule,
-    TreeModule
+    TreeModule,
+    TooltipModule,
+    CheckboxModule
   ]
 })
 export class FirmaModule { }

@@ -49,6 +49,7 @@ const routes:Routes = [
     {path:'permisoInspeccion' , loadChildren:()=>import('./sistemagestion/permiso-vehiculo/permiso-vehiculo.module').then(m=>m.PermisoVehiculoModule)},
     {path:'generate-pdf' , loadChildren:()=>import('./sistemagestion/generate-pdf/generate-pdf.module').then(m=>m.GeneratePdfModule)},
     {path:'firmas' , loadChildren:()=>import('./sistemagestion/firma/firma.module').then(m=>m.FirmaModule)},
+    {path:'notificaciones-telegram' , loadChildren:()=>import('./sistemagestion/notificaciones-telegram/notificaciones-telegram.module').then(m=>m.NotificacionesTelegramModule)},
     {path:'permisoReportes' , loadChildren:()=>import('./sistemagestion/permiso-reportes/permiso-reportes.module').then(m=>m.PermisoReportesModule)},
 
     {path:'usuarios'    , loadChildren:() => import('./usuarios/usuarios.module').then(m => m.UsuariosModule)},     

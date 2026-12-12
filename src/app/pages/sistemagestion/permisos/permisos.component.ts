@@ -11,34 +11,7 @@ import { PermisoService } from './services/permiso.service';
 @Component({
   selector: 'app-permisos',
   templateUrl: './permisos.component.html',
-  styles: [`
-        .ui-steps .ui-steps-item {
-            width: 25%;
-        }
-        
-        .ui-steps.steps-custom {
-            margin-bottom: 30px;
-        }
-        
-        .ui-steps.steps-custom .ui-steps-item .ui-menuitem-link {
-            padding: 0 1em;
-            overflow: visible;
-        }
-        
-        .ui-steps.steps-custom .ui-steps-item .ui-steps-number {
-            background-color: #0081c2;
-            color: #FFFFFF;
-            display: inline-block;
-            width: 36px;
-            border-radius: 50%;
-            margin-top: -14px;
-            margin-bottom: 10px;
-        }
-        
-        .ui-steps.steps-custom .ui-steps-item .ui-steps-title {
-            color: #555555;
-        }
-    `],
+  styleUrls: ['./permisos.component.css'],
 })
 export class PermisosComponent implements OnInit {
   //componente app-moto-svg 
@@ -105,26 +78,49 @@ export class PermisosComponent implements OnInit {
   }
 
   //consultarpermiso para realizar ajuste
+  public esCreador:boolean = false;
+
   public validarQueinCreoPermiso(usuario:any)
   {
-    if(this.authService.usuario.id === usuario)
-    {
-      this.items = [
-        {label :'Integrantes' , icon:'pi pi-users' , url:'./assets/images/seguridad/add.png' , status:'true', link:'/dashboard/integrantes',idpermiso:this.permisosActivos.id_permiso , router:'add'},
-        {label:'Peligros' , icon:'pi pi-bolt' , url:'./assets/images/seguridad/peligro.png', status:'true', link:'/dashboard/permisoPeligros',idpermiso:this.permisosActivos.id_permiso , router:'add'},
-        {label:'Preoperacional' , icon:'pi pi-bookmark-fill' , url:'./assets/images/seguridad/preoperacionl.png', status:'false', link:'/dashboard/elementos-epp' , idpermiso:this.permisosActivos.id_permiso ,router:'add'},
-        {label:'Inspección' , icon:'pi pi-check-circle' , url:'./assets/images/seguridad/inspeccion.png',status:'false', link:'/dashboard/permisoInspeccion', idpermiso:this.permisosActivos.id_permiso , router:'add'},
-        {label:'firmar' , icon:'pi pi-pencil' , url:'./assets/images/seguridad/firma.png',status:'false', link:'/dashboard/firmas' , idpermiso:this.permisosActivos.id_permiso, router:'empleado'}
-      ];
-    }else{
-      this.items = [
-           {label:'Preoperacional' , icon:'pi pi-bookmark-fill' , url:'./assets/images/seguridad/preoperacionl.png', status:'false', link:'/dashboard/elementos-epp' , idpermiso:this.permisosActivos.id_permiso ,router:'add'},
-           {label:'firmar' , icon:'pi pi-pencil' , url:'./assets/images/seguridad/firma.png',status:'false', link:'/dashboard/firmas' , idpermiso:this.permisosActivos.id_permiso, router:'empleado'}
-          ];
+    // == porque el id puede llegar como string o number
+    this.esCreador = this.authService.usuario.id == usuario;
+    const id = this.permisosActivos.id_permiso;
+
+    const integrantes = {label:'Integrantes', descripcion:'Agregar y revisar el equipo de trabajo', url:'./assets/images/seguridad/add.png', link:'/dashboard/integrantes', idpermiso:id, router:'add'};
+    const peligros    = {label:'Peligros', descripcion:'Identificar peligros y controles', url:'./assets/images/seguridad/peligro.png', link:'/dashboard/permisoPeligros', idpermiso:id, router:'add'};
+    const preop       = {label:'Preoperacional', descripcion:'Revisar elementos y EPP', url:'./assets/images/seguridad/preoperacionl.png', link:'/dashboard/elementos-epp', idpermiso:id, router:'add'};
+    const inspeccion  = {label:'Inspección', descripcion:'Inspección del sitio y equipos', url:'./assets/images/seguridad/inspeccion.png', link:'/dashboard/permisoInspeccion', idpermiso:id, router:'add'};
+    const firma       = {label:'Firmar', descripcion:'Firmar el permiso de trabajo', url:'./assets/images/seguridad/firma.png', link:'/dashboard/firmas', idpermiso:id, router:'empleado'};
+
+    this.items = this.esCreador
+      ? [integrantes, peligros, preop, inspeccion, firma]
+      : [preop, firma];
+  }
+
+  get estado(): {label:string, clase:string} {
+    switch (String(this.permisosActivos.estado)) {
+      case '1': return {label:'Abierto', clase:'abierto'};
+      case '2': return {label:'Cerrado', clase:'cerrado'};
+      case '0': return {label:'Anulado', clase:'anulado'};
+      default:  return {label:'—', clase:'cerrado'};
     }
   }
 
- 
+  /** "2026-12-01" -> "01/12/2026" */
+  formatoFecha(fecha:string): string {
+    if (!fecha) { return ''; }
+    const [y, m, d] = fecha.substring(0, 10).split('-');
+    return d && m && y ? `${d}/${m}/${y}` : fecha;
+  }
+
+  /** "14:05:00" -> "2:05 p. m." */
+  formatoHora(hora:string): string {
+    if (!hora) { return ''; }
+    const [hh, mm] = hora.split(':').map(Number);
+    if (isNaN(hh) || isNaN(mm)) { return hora; }
+    const h12 = hh % 12 || 12;
+    return `${h12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'a. m.' : 'p. m.'}`;
+  }
 
   //consultar si existe un permiso activo
   getListPermisoOpen()

@@ -1,151 +1,207 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { forkJoin, Subscription } from 'rxjs';
 import { AuthService } from 'src/app/auth/auth.service';
-import { SGEmpleado } from 'src/app/models/sgEmpleado.model';
 import { SistemaGestionService } from 'src/app/services/sistema-gestion.service';
-import { Location } from '@angular/common'
-import Swal from 'sweetalert2';
-import { FormBuilder } from '@angular/forms';
-import { MessageService } from 'primeng/api'; 
-import { ErrorHandlingService } from 'src/app/services/error-handling.service';
+
+interface Integrante {
+  id_permisos_empleado: string;
+  id_user: string;
+  user: string;
+  email: string;
+  firma: string;
+}
 
 @Component({
   selector: 'app-empleados',
   templateUrl: './empleados.component.html',
-  styles: [
-  ],
-  providers:[MessageService]
+  styleUrls: ['./empleados.component.css'],
+  providers: [MessageService, ConfirmationService]
 })
-export class EmpleadosComponent implements OnInit {
+export class EmpleadosComponent implements OnInit, OnDestroy {
 
-  public listEmpleadoPermiso:any[] = [];
-  public listEmpleados:any[] = [];
+  idPermiso = 0;
+  permiso: any = null;
+  integrantes: Integrante[] = [];
 
-  public modalEmpleados:boolean = true;
-  public loading:boolean = false;
- 
+  cargando = true;
+  errorCarga = false;
 
-  public formEmpleado = this.fb.group({
-      empleado: ''
-  })
+  // búsqueda / agregar
+  sugerencias: any[] = [];
+  seleccion: any = null;
+  agregando = false;
+  eliminando: string | null = null;
 
-  
-  public permiso:number = 0;
+  private subs = new Subscription();
+  private busqueda?: Subscription;
+
   constructor(
-    private fb:FormBuilder,
-    private authService:AuthService,
-    private activateRoute:ActivatedRoute , private sistemaGestionService:SistemaGestionService,
-    private location:Location , 
-    private messageService:MessageService , private errorHandlingService:ErrorHandlingService) { }
+    private authService: AuthService,
+    private activateRoute: ActivatedRoute,
+    private router: Router,
+    private sistemaGestionService: SistemaGestionService,
+    private messageService: MessageService,
+    private confirmationService: ConfirmationService
+  ) { }
 
   ngOnInit(): void {
-    this.activateRoute.data.subscribe(({permiso}) => {
-       
-       this.permiso = permiso;
-
-       this.getlistEmpleadoPermiso();
-    })
+    this.subs.add(this.activateRoute.data.subscribe(({ permiso }) => {
+      this.idPermiso = Number(permiso) || 0;
+      this.cargar();
+    }));
   }
 
-  openModalEmpleados(){this.modalEmpleados =  false}
-
-  findEmpleadoQuery(string:any)
-  {
-
-    const find = {
-      query : string.query,
-      idEmpresa : this.authService.usuario.id_empresa,
-
-    } 
-    this.sistemaGestionService.getListEmpleados(find)
-                              .subscribe((resp) => {
-                                this.listEmpleados = resp;
-                                 
-                              } )
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.busqueda?.unsubscribe();
   }
 
-  deletePermisoEmpleado(empleado:any)
-  { 
+  // ------------------------------------------------------------ permisos de edición
 
-    return Swal.fire({
-      title: 'Eliminar Empleado del permiso?',
-      text: `Quieres eliminar a ${empleado.user}`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Si, Eliminar'
-    }).then((result) => {
-      if(result.isConfirmed)
-      {
-         
-        this.sistemaGestionService.deletePermisoEmpleado(empleado.id_permisos_empleado)
-        .subscribe((resp:any) => {           
-            this.getlistEmpleadoPermiso();
-             
-            Swal.fire(
-              'Eliminado!',
-              `El usuario ${empleado.user} fue eliminado`,
-              'success'
-            )
-        }, (err) => {
-           
-          this.messageService.add({severity:'error' , summary:'Error eliminando empleado' , detail:this.errorHandlingService.error.error.response })
-           
-        })
+  get esCreador(): boolean {
+    return !!this.permiso && this.permiso.id_usuario == this.authService.usuario.id;
+  }
+
+  /** Igual que el backend: creador o perfil no técnico, con el permiso abierto */
+  get puedeEditar(): boolean {
+    return !!this.permiso
+      && this.permiso.estado == 1
+      && (this.esCreador || this.authService.usuario.role !== 'TECNICO_ST');
+  }
+
+  esCreadorDelPermiso(i: Integrante): boolean {
+    return !!this.permiso && i.id_user == this.permiso.id_usuario;
+  }
+
+  get firmados(): number {
+    return this.integrantes.filter(i => !!i.firma).length;
+  }
+
+  // ------------------------------------------------------------ carga
+
+  cargar() {
+    if (!this.idPermiso) { return; }
+    this.cargando = true;
+    this.errorCarga = false;
+
+    forkJoin({
+      permiso: this.sistemaGestionService.permisoTrabajoFindById(this.idPermiso),
+      integrantes: this.sistemaGestionService.getListPermisoEmpleado(this.idPermiso)
+    }).subscribe({
+      next: ({ permiso, integrantes }: any) => {
+        this.permiso = permiso?.response?.[0] || null;
+        this.integrantes = this.ordenar(integrantes || []);
+        this.cargando = false;
+      },
+      error: () => {
+        this.cargando = false;
+        this.errorCarga = true;
       }
-    })
-
-   
+    });
   }
 
-  seleccionarEmpleado()
-  { 
-    
-    this.modalEmpleados = true;
-    const seleccionarEmpleado = {
-      "id_permiso_trabajo" : this.permiso,
-      "id_user": this.formEmpleado.get("empleado")?.value.id,
-      "id_empresa": this.formEmpleado.get("empleado")?.value.id_empresa,
-    }
-    //console.log(seleccionarEmpleado);
-
-    
-     this.sistemaGestionService.savePermisoEmpleado(seleccionarEmpleado)
-     .subscribe((resp) => {
-                this.getlistEmpleadoPermiso();
-                this.formEmpleado.reset();
-                this.loading = false;
-              }, error => {
-                this.formEmpleado.reset();
-                this.messageService.add({severity:'error' , summary:'Error Asignado Empleado' , detail:this.errorHandlingService.error.error.response , })
-              } )
-
+  private recargarIntegrantes() {
+    this.sistemaGestionService.getListPermisoEmpleado(this.idPermiso).subscribe({
+      next: (lista: any[]) => this.integrantes = this.ordenar(lista || [])
+    });
   }
 
-  cerrarModalEmpleado()
-  {
-    this.modalEmpleados = true;
-  }
-  clear(table:any)
-  {
-    table.clear();
-  }
-
-  getlistEmpleadoPermiso()
-  {
-    if(this.permiso > 0)
-    {
-      this.sistemaGestionService.getListPermisoEmpleado(this.permiso)
-                .subscribe(resp => {
-                  this.listEmpleadoPermiso = resp;
-                })
-    }
+  /** Creador primero, luego por nombre */
+  private ordenar(lista: Integrante[]): Integrante[] {
+    return [...lista].sort((a, b) => {
+      const ca = this.esCreadorDelPermiso(a) ? 0 : 1;
+      const cb = this.esCreadorDelPermiso(b) ? 0 : 1;
+      return ca - cb || (a.user || '').localeCompare(b.user || '');
+    });
   }
 
-back():void
-{
-  this.location.back();
-}
+  // ------------------------------------------------------------ agregar
 
+  buscar(event: any) {
+    this.busqueda?.unsubscribe();   // descarta la búsqueda anterior si aún no responde
+    const yaAgregados = new Set(this.integrantes.map(i => String(i.id_user)));
+
+    this.busqueda = this.sistemaGestionService.getListEmpleados({
+      query: event.query,
+      idEmpresa: this.authService.usuario.id_empresa
+    }).subscribe({
+      next: (resp: any[]) => this.sugerencias = (resp || []).filter(e => !yaAgregados.has(String(e.id))),
+      error: () => this.sugerencias = []
+    });
+  }
+
+  agregar(empleado: any) {
+    if (!empleado || this.agregando) { return; }
+    this.agregando = true;
+
+    this.sistemaGestionService.savePermisoEmpleado({
+      id_permiso_trabajo: this.idPermiso,
+      id_user: empleado.id,
+      id_empresa: empleado.id_empresa
+    }).subscribe({
+      next: () => {
+        this.agregando = false;
+        this.seleccion = null;
+        this.messageService.add({ severity: 'success', summary: 'Integrante agregado', detail: empleado.user });
+        this.recargarIntegrantes();
+      },
+      error: (err) => {
+        this.agregando = false;
+        this.seleccion = null;
+        this.messageService.add({ severity: 'error', summary: 'No se pudo agregar', detail: this.mensajeError(err) });
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ quitar
+
+  confirmarQuitar(integrante: Integrante) {
+    this.confirmationService.confirm({
+      header: 'Quitar integrante',
+      message: `¿Quitar a <b>${integrante.user}</b> del permiso? Se borrarán también sus respuestas y observaciones en este permiso.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Sí, quitar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-text',
+      accept: () => this.quitar(integrante)
+    });
+  }
+
+  private quitar(integrante: Integrante) {
+    this.eliminando = integrante.id_permisos_empleado;
+
+    this.sistemaGestionService.deletePermisoEmpleado(integrante.id_permisos_empleado).subscribe({
+      next: () => {
+        this.eliminando = null;
+        this.integrantes = this.integrantes.filter(i => i.id_permisos_empleado !== integrante.id_permisos_empleado);
+        this.messageService.add({ severity: 'success', summary: 'Integrante quitado', detail: integrante.user });
+      },
+      error: (err) => {
+        this.eliminando = null;
+        this.messageService.add({ severity: 'error', summary: 'No se pudo quitar', detail: this.mensajeError(err) });
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ utilidades
+
+  iniciales(nombre: string): string {
+    return (nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+  }
+
+  volver() {
+    this.router.navigate(['/dashboard/permisoTrabajo', this.idPermiso, 'permiso']);
+  }
+
+  trackById(_: number, i: Integrante) {
+    return i.id_permisos_empleado;
+  }
+
+  private mensajeError(err: any): string {
+    const r = err?.error?.response;
+    return typeof r === 'string' ? r : 'Error de conexión, intente de nuevo';
+  }
 }

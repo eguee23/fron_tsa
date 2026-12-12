@@ -1,0 +1,96 @@
+.cond-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.cond-sub { color: #6c757d; font-size: .9rem; }
+.cond-intro { color: #495057; font-size: .92rem; margin-bottom: 1rem; }
+
+/* Progreso */
+.progreso { margin-bottom: 1rem; position: sticky; top: 0; z-index: 2; background: #fff; padding: .5rem 0; }
+.progreso-info { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: #6c757d; margin-bottom: .35rem; }
+:host ::ng-deep .progreso-bar { height: 6px; border-radius: 3px; }
+.badge-alerta { color: #b45309; background: #fef3c7; border-radius: 999px; padding: .1rem .6rem; font-weight: 600; }
+
+/* Lista de preguntas */
+.preg-lista { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+.preg-item {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    align-items: center;
+    gap: .75rem;
+    padding: .8rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    transition: border-color .15s, background .15s;
+}
+.preg-item.resp-no { border-left-color: #16a34a; }
+.preg-item.resp-si { border-left-color: #f59e0b; background: #fffbeb; }
+.preg-item.faltante { border-color: #fca5a5; border-left-color: #dc2626; background: #fef2f2; }
+
+.preg-num {
+    width: 2rem; height: 2rem; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #f3f4f6; color: #374151; font-weight: 600; font-size: .85rem;
+}
+.resp-no .preg-num { background: #dcfce7; color: #166534; }
+.resp-si .preg-num { background: #fef3c7; color: #92400e; }
+.preg-texto { color: #1f2937; line-height: 1.35; }
+
+/* Botones Sí / No */
+.preg-opciones { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+.opcion {
+    border: 0; background: #fff; color: #4b5563;
+    padding: .5rem 1rem; min-width: 4.5rem; min-height: 2.5rem;
+    font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    transition: background .15s, color .15s;
+}
+.opcion + .opcion { border-left: 1px solid #d1d5db; }
+.opcion:hover:not(:disabled) { background: #f3f4f6; }
+.opcion:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+.opcion:disabled { cursor: not-allowed; opacity: .7; }
+.opcion i { font-size: .8rem; }
+.opcion-no.activa { background: #16a34a; color: #fff; }
+.opcion-si.activa { background: #f59e0b; color: #fff; }
+
+/* Pie */
+.cond-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;
+}
+.nota { color: #6c757d; font-size: .85rem; }
+
+/* Cajas de estado */
+.estado-box { display: flex; gap: 1rem; padding: 1.25rem; border-radius: 10px; align-items: flex-start; }
+.estado-box > i { font-size: 1.75rem; margin-top: .15rem; }
+.estado-box h5 { margin: 0 0 .35rem; }
+.estado-box p { margin: 0 0 .75rem; color: #4b5563; }
+.estado-pendiente { background: #fffbeb; border: 1px solid #fde68a; }
+.estado-pendiente > i { color: #d97706; }
+.estado-error { background: #fef2f2; border: 1px solid #fecaca; }
+.estado-error > i { color: #dc2626; }
+.estado-info { background: #eff6ff; border: 1px solid #bfdbfe; margin-bottom: 1rem; }
+.estado-info > i { color: #2563eb; }
+
+/* Esqueleto de carga */
+.skeleton { margin-bottom: .6rem; grid-template-columns: 1fr auto; }
+.sk { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: sk-shimmer 1.2s infinite; border-radius: 6px; }
+.sk-bar { height: 6px; margin: 1.5rem 0 1rem; }
+.sk-text { height: 1rem; width: 80%; }
+.sk-btns { height: 2.5rem; width: 9rem; }
+@keyframes sk-shimmer { to { background-position: -200% 0; } }
+
+/* Móvil */
+@media (max-width: 576px) {
+    .preg-item { grid-template-columns: 2rem 1fr; }
+    .preg-opciones { grid-column: 1 / -1; width: 100%; }
+    .opcion { flex: 1; min-height: 2.75rem; }
+    .cond-footer { flex-direction: column-reverse; align-items: stretch; }
+    .cond-footer button { width: 100%; }
+    .skeleton { grid-template-columns: 1fr; }
+}

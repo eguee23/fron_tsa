@@ -6,7 +6,7 @@ import { FirmaJefesComponent } from "./firma-jefes/firma-jefes.component";
 import { FirmasIdRoutingResolveService } from "./services/firmas-id-routing-resolve.service";
 const firma:Routes = [
     {path:':id/empleado', component:FirmaEmpleadoComponent, data:{titulo:'Firmar permiso'}},
-    {path:'configuracion' , component:FirmaConfiguracionComponent , data:{titulo:'Configurar firmas de permiso'}},
+    {path:'configuracion' , component:FirmaConfiguracionComponent , data:{titulo:'Firmantes de permisos'}},
     {path:':id/supervisor' , component: FirmaJefesComponent , resolve:{id: FirmasIdRoutingResolveService} , data:{titulo:'Firmas supervisor'}}
 ]
 

@@ -6,6 +6,25 @@ import {map , tap} from 'rxjs/operators';
 import { VehiculoQuery } from 'src/app/components/moto-svg/vehiculoQuery.model';
 import { Observable } from 'rxjs';
 const url_base = environment.base_url;
+
+export interface DiaKm {
+  fecha: string; lectura: number; recorrido: number | null; anomalia: 'retroceso' | 'salto' | null; decima: boolean;
+  permisos: string[]; lugares: string[]; conductores: string[]; hallazgos: string[];
+}
+export interface ReporteKm {
+  vehiculo: { vehiculo_id: number; placa: string; tipo: string };
+  desde: string; hasta: string; dias: DiaKm[]; km_total: number; dias_uso: number; anomalias: number;
+  promedio_dia: number; umbral_dia: number; lectura_inicial: number | null; lectura_final: number | null;
+  max_dia: { fecha: string; km: number } | null; sin_lectura: string[];
+}
+export interface FilaFlota {
+  vehiculo_id: number; placa: string; tipo: string; marca: string; km: number; usos: number; dias_uso: number;
+  conductores: string[]; hallazgos: number; anomalias: number; lectura_final: number | null;
+}
+export interface ResumenFlota {
+  desde: string; hasta: string; vehiculos: FilaFlota[];
+  totales: { km: number; usos: number; hallazgos: number; anomalias: number; usados: number; vehiculos: number };
+}
 //const url_base = '/repositories/backend_jwt_3_slim/public/';
 
 @Injectable({
@@ -115,22 +134,28 @@ export class VehiculoServiceService {
   //buscar empleados para manejar por permiso de trabajo
   
 
-  reporte_kilometraje(data:any)
+  /** Detalle diario de kilometraje de un vehículo */
+  reporte_kilometraje(data:{vehiculo_id:number; initial:string; finally:string}):Observable<ReporteKm>
   {
     const params = new HttpParams()
               .set("initial" , data.initial)
               .set("finally" , data.finally)
-              .set("vehiculo_id" , data.vehiculo_id);
+              .set("vehiculo_id" , String(data.vehiculo_id));
 
-    return this.http.get(`${url_base}/seguridad/reportes/kilometros` , {params: params})
-  }
-  
-  reporte_permiso_vehiculos(data:any):Observable<any>{
-    const params = new HttpParams()
-              .set("fecha" , data.fecha)
-              .set("id_empresa" , data.id_empresa);
-    return this.http.get(`${url_base}/seguridad/reportes/vehiculos` , {params:params});
+    return this.http.get<any>(`${url_base}seguridad/reportes/kilometros` , {params}).pipe(map(r => r.response));
   }
 
-   
+  /** Resumen de uso de toda la flota en un rango */
+  resumen_flota(desde:string , hasta:string):Observable<ResumenFlota>
+  {
+    const params = new HttpParams().set("desde" , desde).set("hasta" , hasta);
+    return this.http.get<any>(`${url_base}seguridad/reportes/vehiculos/resumen` , {params}).pipe(map(r => r.response));
+  }
+
+  /** Vehículos usados en los permisos de un día */
+  reporte_permiso_vehiculos(fecha:string):Observable<any[]>
+  {
+    const params = new HttpParams().set("fecha" , fecha);
+    return this.http.get<any>(`${url_base}seguridad/reportes/vehiculos` , {params}).pipe(map(r => r.response));
+  }
 }

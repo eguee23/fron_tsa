@@ -10,16 +10,10 @@ export class InventarioProveedoresService {
 
   constructor(private http:HttpClient) { }
 
-  get token():string
-  {
-    return localStorage.getItem('jwt') || '';
-  }
 
   get headers()
   {
-    return { 
-      headers: {'Authorization' : 'Bearer ' + this.token}
-    }
+    return {}
   }
 
 

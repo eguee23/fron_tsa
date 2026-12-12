@@ -1,0 +1,25 @@
+.filtros { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.nav-fecha { display: flex; gap: .35rem; align-items: center; }
+:host ::ng-deep .cal-fecha input { width: 120px; font-weight: 600; text-align: center; }
+.dia-texto { margin-left: .4rem; font-weight: 600; color: #1f2430; display: inline-block; }
+.dia-texto::first-letter { text-transform: uppercase; }
+.switch { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .88rem; color: #4b5563; cursor: pointer; }
+.flex-1 { flex: 1; }
+.cargando { opacity: .55; }
+.d-block { display: block; }
+
+.tipo { font-size: 1.1rem; color: #7a2b86; margin-right: .35rem; vertical-align: middle; }
+.tipo.moto { color: #0b8fa3; }
+.placa-txt { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; background: #f1f5f9; border-radius: 6px; padding: .05rem .4rem; font-size: .8rem; font-weight: 600; color: #334155; }
+.lugar { max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.expansion td { background: #fafbfc; }
+.det { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; padding: .5rem 0; }
+.etq { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; margin-bottom: .3rem; }
+.det ul { list-style: none; padding: 0; margin: 0; }
+.det li { padding: .1rem 0; }
+.det li i { color: #b4233a; margin-right: .3rem; }
+.det p { margin: 0; }
+.decima { color: #0b8fa3; font-size: .8rem; margin-left: .2rem; cursor: help; }

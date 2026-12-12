@@ -75,3 +75,72 @@
     background: #C8E6C9;
     color: #256029;
 }
+/* =====================================================================
+   Pantallas de configuración (Config. Gestión) — prefijo cg-
+   Colores de marca: cian #08c0d5 / #0b8fa3, morado #72227f / #7a2b86
+   ===================================================================== */
+.cg { --cg-cian: #0b8fa3; --cg-morado: #7a2b86; --cg-texto: #1f2430; --cg-suave: #6b7280;
+      --cg-borde: #e5e7eb; --cg-fondo: #f8fafc; color: var(--cg-texto); }
+.cg-header { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.cg-header .cg-icono {
+    width: 2.75rem; height: 2.75rem; border-radius: 12px; flex-shrink: 0; color: #fff; font-size: 1.25rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #08c0d5, #72227f);
+}
+.cg-header .cg-titulo { flex: 1; min-width: 220px; }
+.cg-header h4 { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--cg-texto); }
+.cg-header .cg-titulo span { color: var(--cg-suave); font-size: .9rem; }
+.cg-acciones { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+
+.cg-card { background: #fff; border: 1px solid var(--cg-borde); border-radius: 12px; }
+.cg-card-body { padding: 1.25rem; }
+.cg-card-titulo { font-weight: 700; font-size: 1rem; margin: 0 0 .25rem; color: var(--cg-texto); }
+.cg-ayuda { color: var(--cg-suave); font-size: .85rem; }
+
+.cg-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 991px) { .cg-layout { grid-template-columns: 1fr; } }
+
+/* Navegación lateral (clasificaciones / tipos) */
+.cg-nav { list-style: none; margin: 0; padding: .5rem; }
+.cg-nav li button {
+    width: 100%; display: flex; align-items: center; gap: .65rem; text-align: left;
+    padding: .6rem .75rem; border: 0; border-radius: 8px; background: transparent; color: #374151;
+    font-size: .92rem; cursor: pointer;
+}
+.cg-nav li button:hover { background: #f3f4f6; }
+.cg-nav li button.activo { background: #ecfeff; color: #0e6f7f; font-weight: 600; }
+.cg-nav li button:focus-visible { outline: 2px solid var(--cg-cian); outline-offset: 1px; }
+.cg-nav .cg-nav-texto { flex: 1; min-width: 0; }
+.cg-nav .cg-nav-texto small { display: block; color: var(--cg-suave); font-weight: 400; font-size: .78rem; }
+.cg-contador { min-width: 1.75rem; padding: .1rem .45rem; border-radius: 999px; background: #f1f5f9; color: #475569;
+    font-size: .78rem; font-weight: 600; text-align: center; }
+.cg-nav li button.activo .cg-contador { background: #cff5fa; color: #0e6f7f; }
+
+/* KPIs */
+.cg-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin-bottom: 1.25rem; }
+.cg-kpi { background: #fff; border: 1px solid var(--cg-borde); border-radius: 12px; padding: .9rem 1rem; }
+.cg-kpi span { display: block; color: var(--cg-suave); font-size: .8rem; }
+.cg-kpi b { display: block; font-size: 1.6rem; line-height: 1.2; color: var(--cg-texto); font-weight: 700; }
+.cg-kpi small { color: var(--cg-suave); font-size: .78rem; }
+.cg-kpi.alerta b { color: #b4233a; }
+.cg-kpi.aviso b { color: #a16207; }
+
+/* Estados con ícono + texto (nunca solo color) */
+.cg-estado { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.cg-estado.ok { background: #dcfce7; color: #166534; }
+.cg-estado.aviso { background: #fef3c7; color: #92400e; }
+.cg-estado.error { background: #fee2e2; color: #991b1b; }
+.cg-estado.neutro { background: #f1f5f9; color: #475569; }
+
+.cg-vacio { text-align: center; padding: 2.5rem 1rem; color: var(--cg-suave); }
+.cg-vacio i { font-size: 2rem; display: block; margin-bottom: .5rem; color: #cbd5e1; }
+
+.cg-buscar { position: relative; }
+.cg-buscar i { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: #9ca3af; }
+.cg-buscar input { padding-left: 2.2rem; width: 100%; }
+
+.cg-form .campo { margin-bottom: 1rem; }
+.cg-form label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .35rem; color: #374151; }
+.cg-form .p-inputtext, .cg-form .p-dropdown, .cg-form textarea { width: 100%; }
+.cg-form small.error { color: #b4233a; }

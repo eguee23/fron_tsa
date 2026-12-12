@@ -1,140 +1,138 @@
 import { Component, OnInit } from '@angular/core';
-import { AuthService } from 'src/app/auth/auth.service';
+import { MessageService } from 'primeng/api';
 import Swal from 'sweetalert2';
 import { VehiculoServiceService } from '../services/vehiculo-service.service';
-import { DatePipe } from '@angular/common';
+import { descargarCsv } from '../../common/csv';
+
+type EstadoDoc = 'vigente' | 'por_vencer' | 'vencido' | 'sin_registro';
+interface Documento { estado: EstadoDoc; vence: string | null; dias: number | null; }
+export interface VehiculoFlota {
+  vehiculo_id: number; vehiculo_placa: string; vehiculo_tipo: string; vehiculo_color: string;
+  vehiculo_modelo: string; vehiculo_cilindraje: string; vehiculo_nombre_tarjeta: string;
+  marca_nombre: string; user: string; id_usuario: number;
+  documentos: { SOAT: Documento; TECNOMECANICA: Documento };
+  ultimo_uso: string | null; ultimo_km: number | null; usos_30d: number;
+}
 
 @Component({
   selector: 'app-list',
   templateUrl: './list.component.html',
-  styles: [
-  ]
+  styleUrls: ['./list.component.css'],
+  providers: [MessageService]
 })
 export class ListComponent implements OnInit {
 
-  public listVehiculo:any[] = [];
-  public loading:boolean = false;
-  public card:any = {
-    list : false,
-    report : false,
-    reportday : false,
-  }
-  dataKilometrajeAcumulado: any;
-  dataKilometrajeIndividual:any
-  basicOptions: any;
-  selectedVehiculo:any;
-  rangeDates:any;
-  public pipe:DatePipe = new DatePipe('en-US');
+  vehiculos: VehiculoFlota[] = [];
+  cargando = true;
+  tab = 0;
 
-  constructor(private vehiculoService:VehiculoServiceService , private authService:AuthService) { }
+  filtro = '';
+  filtroTipo: 'TODOS' | 'MOTOCICLETA' | 'CAMIONETA' = 'TODOS';
+  soloAlertas = false;
+  readonly opcionesTipo = [
+    { label: 'Todos', value: 'TODOS' },
+    { label: 'Motos', value: 'MOTOCICLETA' },
+    { label: 'Camionetas', value: 'CAMIONETA' }
+  ];
 
- 
+  /** Vehículo a abrir en la pestaña de kilometraje */
+  vehiculoKm: number | null = null;
+
+  constructor(private vehiculoService: VehiculoServiceService, private messages: MessageService) { }
+
   ngOnInit(): void {
-    
+    this.cargar();
   }
 
-  get_vehiculos()
-  {
-    this.getFindByEmpresa(this.authService.usuario.id_empresa);
-
-    this.card.list = true;
+  cargar() {
+    this.cargando = true;
+    this.vehiculoService.vehiculoList(0).subscribe({
+      next: (r: any) => { this.vehiculos = r.response; this.cargando = false; },
+      error: () => { this.cargando = false; this.messages.add({ severity: 'error', summary: 'No se pudo cargar la flota' }); }
+    });
   }
 
-  getFindByEmpresa(idEmpresa:number)
-  {
-    this.vehiculoService.vehiculoList(idEmpresa).subscribe({
-      next:(resp:any) => {
-                          this.listVehiculo = resp.response;
-                                          if(this.listVehiculo.length > 0)
-                                            {
-                                                this.listVehiculo.forEach((element) => {
-                                                  element.name_all = `${element.marca_nombre} | ${element.vehiculo_placa}`
-                                                })
-                                            }
-       },error:(error) => {
-        console.log(error)
-       }
-    })
+  // ------------------------------------------------------------ KPIs
+
+  get total(): number { return this.vehiculos.length; }
+  contarTipo(t: string): number { return this.vehiculos.filter(v => v.vehiculo_tipo === t).length; }
+  contarDoc(estado: EstadoDoc): number {
+    return this.vehiculos.reduce((n, v) => n + (v.documentos.SOAT.estado === estado ? 1 : 0) + (v.documentos.TECNOMECANICA.estado === estado ? 1 : 0), 0);
+  }
+  get sinDocumentos(): number {
+    return this.vehiculos.filter(v => v.documentos.SOAT.estado === 'sin_registro' || v.documentos.TECNOMECANICA.estado === 'sin_registro').length;
+  }
+  get sinUso30(): number { return this.vehiculos.filter(v => !v.usos_30d).length; }
+
+  tieneAlerta(v: VehiculoFlota): boolean {
+    return [v.documentos.SOAT.estado, v.documentos.TECNOMECANICA.estado].some(e => e === 'vencido' || e === 'por_vencer');
   }
 
-  show_reporte()
-  {
-    this.card.report = true;
-    this.getFindByEmpresa(this.authService.usuario.id_empresa);
-    
+  // ------------------------------------------------------------ tabla
+
+  get filtrados(): VehiculoFlota[] {
+    const f = this.normalizar(this.filtro);
+    return this.vehiculos.filter(v =>
+      (this.filtroTipo === 'TODOS' || v.vehiculo_tipo === this.filtroTipo) &&
+      (!this.soloAlertas || this.tieneAlerta(v)) &&
+      (!f || this.normalizar([v.vehiculo_placa, v.marca_nombre, v.user, v.vehiculo_color, v.vehiculo_modelo].join(' ')).includes(f)));
   }
 
-  show_reporte_permiso()
-  {
-    this.card.reportday = true;
+  textoDoc(d: Documento): string {
+    switch (d.estado) {
+      case 'vencido': return `Vencido hace ${Math.abs(d.dias || 0)} d`;
+      case 'por_vencer': return d.dias === 0 ? 'Vence hoy' : `Vence en ${d.dias} d`;
+      case 'vigente': return 'Vigente';
+      default: return 'Sin registro';
+    }
+  }
+  claseDoc(d: Documento): string {
+    return { vencido: 'error', por_vencer: 'aviso', vigente: 'ok', sin_registro: 'neutro' }[d.estado];
+  }
+  iconoDoc(d: Documento): string {
+    return { vencido: 'pi-times-circle', por_vencer: 'pi-exclamation-triangle', vigente: 'pi-check-circle', sin_registro: 'pi-minus-circle' }[d.estado];
   }
 
-  delete(id:any)
-  {
+  diasDesde(fecha: string | null): number | null {
+    if (!fecha) { return null; }
+    const d = new Date(fecha.replace(' ', 'T'));
+    return Math.floor((Date.now() - d.getTime()) / 86400000);
+  }
+
+  verKilometraje(v: VehiculoFlota) {
+    this.vehiculoKm = v.vehiculo_id;
+    this.tab = 2;
+  }
+
+  eliminar(v: VehiculoFlota) {
     Swal.fire({
-      icon:'warning',
-      title: 'Esta seguro que desea Eliminar el vehiculo?', 
+      icon: 'warning',
+      title: `¿Eliminar ${v.vehiculo_placa}?`,
+      text: 'Solo se pueden eliminar vehículos que nunca se usaron en un permiso.',
       showCancelButton: true,
-      confirmButtonText: 'Eliminar', 
-    }).then((result) => {
-      /* Read more about isConfirmed, isDenied below */
-      if (result.isConfirmed) {
-        
-      this.vehiculoService.delete(id)
-                    .subscribe((resp:any) => {
-                      this.getFindByEmpresa(this.authService.usuario.id_empresa);
-                      Swal.fire({ 
-                        icon: 'success',
-                        title: 'Eliminado',
-                        showConfirmButton: false,
-                        timer: 1500
-                      })
-                    })
-
-      }  
-    })
-  }
-
-  clear(table: any) {
-    table.clear();
-}
-
-search_reporte_kilometros()
-{
-  const data = {
-    vehiculo_id : this.selectedVehiculo.vehiculo_id,
-    initial : this.pipe.transform(this.rangeDates[0] , 'yyyy-MM-dd'),
-    finally : this.pipe.transform(this.rangeDates[1] , 'yyyy-MM-dd')
-  }
-  this.vehiculoService.reporte_kilometraje(data).subscribe({
-    next:(resp:any) => {
-      this.update_charts(resp.response);
-    } 
-  })
-}
-
-update_charts(data:any){
-  this.dataKilometrajeAcumulado = {
-    labels: data.acumulado.meses,
-    datasets: [
-         
-        {
-            label: 'Kilometraje Acumulado',
-            backgroundColor: '#58D68D',
-            data: data.acumulado.kilometros
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#dc2626'
+    }).then(r => {
+      if (!r.isConfirmed) { return; }
+      this.vehiculoService.delete(v.vehiculo_id).subscribe({
+        next: () => { this.messages.add({ severity: 'success', summary: 'Vehículo eliminado' }); this.cargar(); },
+        error: e => {
+          const m = e?.error?.response;
+          this.messages.add({ severity: 'error', summary: 'No se pudo eliminar', detail: typeof m === 'string' ? m : '', life: 7000 });
         }
-    ]
-    };
-  
-  this.dataKilometrajeIndividual = {
-    labels: data.diadia.meses ,
-    datasets : [
-      {
-        label: 'Kilometraje diario',
-        backgroundColor:'#FFB111',
-        data:  data.diadia.kilometros
-      }
-    ]
+      });
+    });
   }
-}
+
+  exportar() {
+    descargarCsv('flota-vehiculos', ['Placa', 'Tipo', 'Marca', 'Modelo', 'Cilindraje', 'Color', 'Responsable', 'SOAT', 'SOAT vence', 'Tecnomecánica', 'Tecno vence', 'Último uso', 'Odómetro', 'Usos 30 días'],
+      this.filtrados.map(v => [v.vehiculo_placa, v.vehiculo_tipo, v.marca_nombre, v.vehiculo_modelo, v.vehiculo_cilindraje, v.vehiculo_color, v.user,
+        this.textoDoc(v.documentos.SOAT), v.documentos.SOAT.vence, this.textoDoc(v.documentos.TECNOMECANICA), v.documentos.TECNOMECANICA.vence,
+        v.ultimo_uso, v.ultimo_km, v.usos_30d]));
+  }
+
+  private normalizar(t: string): string {
+    return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '');
+  }
 }

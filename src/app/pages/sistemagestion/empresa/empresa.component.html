@@ -1,98 +1,171 @@
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title"><i class="mdi mdi-city"></i>Selección de empresa</h4>
-                <h6 class="card-subtitle">Seleccione la empresa que va a editar</h6>
-                <div class="p-fluid p-grid formgrid">
-                    <div class="p-field p-col-12 p-md-4">
-                        <p-dropdown [options]="listEmpresa" [(ngModel)]="selectedEmpresa" optionLabel="razon_social" ></p-dropdown>
-                    </div>
-                </div>
-                <div class="p-fluid p-grid formgrid">
-                    <div class="p-field p-col-12 p-md-4">
-                        <button class="btn btn-danger" (click)="onSelectedEmpresa()"><i class="mdi mdi-lead-pencil"></i> Editar</button>
-                    </div>
-                </div>
-               
-                
-            </div>
+<p-toast></p-toast>
+
+<div class="cg">
+    <div class="cg-header">
+        <span class="cg-icono"><i class="pi pi-building"></i></span>
+        <div class="cg-titulo">
+            <h4>Configuración de la empresa</h4>
+            <span>Datos legales, prefijo de permisos y correo del código de firma</span>
         </div>
-    </div>
-</div>
-
-<div class="row">
-    
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <form   class="form-material m-t-40 row" [formGroup]="editForm" (submit)="save()">
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Razón Social</label>
-                    <input type="text" class="form-control form-control-line"   formControlName="razon_social"> 
-                </div>
-
-                <div class="form-group col-md-6 m-t-20">
-                    <label >NIT</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="nit"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Digito de verificación (DV)</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="dv"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Logo</label>
-                    <input type="text" class="form-control form-control-line" formControlName="logo" > 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Código de Soporte</label>
-                    <input type="text" class="form-control form-control-line"   formControlName="codigo_soporte"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Dirección</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="direccion"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Prefijo</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="prefijo"> 
-                </div>
-                <!--mail-->
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Servidor de correo</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="host"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Correo para envios</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="mail_send"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Contraseña</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="password"> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Puerto</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="port"> 
-                </div>
-
-                <div class="form-group col-md-12 m-t-20">
-                    <label >Html1</label>
-                    <textarea class="form-control" rows="10" formControlName="html1"></textarea> 
-                </div>
-                <div class="form-group col-md-12 m-t-20">
-                    <label >Html2</label>
-                    <textarea class="form-control" rows="10" formControlName="html2"></textarea> 
-                </div>
-                <div class="form-group col-md-12 m-t-20">
-                    <label >Html3</label>
-                    <textarea class="form-control" rows="10" formControlName="html3"></textarea> 
-                </div>
-                <div class="form-group col-md-6 m-t-20">
-                      <button class="btn btn-primary" type="submit"><i class="mdi mdi-content-save"></i> Guardar</button>
-                </div>
-                </form>
-            </div>
+        <div class="cg-acciones" *ngIf="empresas.length > 1">
+            <p-dropdown [options]="empresas" optionLabel="razon_social" [ngModel]="seleccionada"
+                        (onChange)="seleccionar($event.value)" placeholder="Empresa"></p-dropdown>
         </div>
     </div>
 
-    
+    <div class="cg-card cg-vacio" *ngIf="cargando"><i class="pi pi-spin pi-spinner"></i>Cargando…</div>
+    <div class="cg-card cg-vacio" *ngIf="!cargando && !seleccionada"><i class="pi pi-lock"></i>No tiene acceso a la configuración de empresas.</div>
+
+    <div class="emp-grid" *ngIf="seleccionada">
+        <!-- Ficha resumen -->
+        <aside class="cg-card ficha">
+            <div class="logo">
+                <img *ngIf="logoUrl; else inicial" [src]="logoUrl" alt="Logo" />
+                <ng-template #inicial><span>{{ (form.value.razon_social || '?').charAt(0) }}</span></ng-template>
+            </div>
+            <h5>{{form.value.razon_social || 'Sin razón social'}}</h5>
+            <dl>
+                <dt>NIT</dt><dd>{{nitFormateado}}</dd>
+                <dt>Dirección</dt><dd>{{form.value.direccion || '—'}}</dd>
+                <dt>Permisos</dt><dd><code>{{ejemploPermiso}}</code></dd>
+                <dt>Soporte</dt><dd>{{form.value.codigo_soporte || '—'}}</dd>
+                <dt>Correo</dt>
+                <dd>
+                    <span class="cg-estado" [ngClass]="form.value.mail_send ? 'ok' : 'neutro'">
+                        <i class="pi" [ngClass]="form.value.mail_send ? 'pi-check' : 'pi-minus'"></i>
+                        {{ form.value.mail_send ? 'Configurado' : 'Sin configurar' }}
+                    </span>
+                </dd>
+            </dl>
+        </aside>
+
+        <form class="cg-card cg-form" [formGroup]="form" (ngSubmit)="guardar()">
+            <nav class="tabs" role="tablist">
+                <button type="button" role="tab" [class.activo]="seccion === 'datos'" (click)="seccion = 'datos'">
+                    <i class="pi pi-id-card"></i> Datos <span class="punto" *ngIf="seccionConError['datos'] && form.touched"></span>
+                </button>
+                <button type="button" role="tab" [class.activo]="seccion === 'correo'" (click)="seccion = 'correo'">
+                    <i class="pi pi-envelope"></i> Servidor de correo <span class="punto" *ngIf="seccionConError['correo'] && form.touched"></span>
+                </button>
+                <button type="button" role="tab" [class.activo]="seccion === 'plantilla'" (click)="seccion = 'plantilla'">
+                    <i class="pi pi-palette"></i> Correo del código de firma
+                </button>
+            </nav>
+
+            <!-- DATOS -->
+            <div class="cg-card-body" [hidden]="seccion !== 'datos'">
+                <div class="fila">
+                    <div class="campo g-12">
+                        <label for="e-rs">Razón social</label>
+                        <input id="e-rs" pInputText formControlName="razon_social" maxlength="75" />
+                        <small class="error" *ngIf="invalido('razon_social')">Entre 3 y 75 caracteres</small>
+                    </div>
+                    <div class="campo g-nit">
+                        <label for="e-nit">NIT <span class="cg-ayuda">(sin dígito de verificación)</span></label>
+                        <input id="e-nit" pInputText formControlName="nit" inputmode="numeric" maxlength="15" (blur)="limpiarNit()" />
+                        <small class="error" *ngIf="invalido('nit')">Solo números, de 5 a 15 dígitos</small>
+                    </div>
+                    <div class="campo g-dv">
+                        <label for="e-dv">DV</label>
+                        <input id="e-dv" pInputText formControlName="dv" inputmode="numeric" maxlength="1" [class.ng-invalid]="dvNoCoincide" [class.ng-dirty]="dvNoCoincide" />
+                    </div>
+                    <div class="aviso-dv g-12" *ngIf="dvNoCoincide">
+                        <i class="pi pi-exclamation-triangle"></i>
+                        El dígito de verificación de este NIT es <b>{{dvCalculado}}</b>.
+                        <button type="button" class="link" (click)="usarDvCalculado()">Usar {{dvCalculado}}</button>
+                    </div>
+                    <div class="campo g-12">
+                        <label for="e-dir">Dirección</label>
+                        <input id="e-dir" pInputText formControlName="direccion" maxlength="75" />
+                        <small class="error" *ngIf="invalido('direccion')">Obligatoria (máx. 75)</small>
+                    </div>
+                    <div class="campo g-6">
+                        <label for="e-pre">Prefijo de permisos</label>
+                        <input id="e-pre" pInputText formControlName="prefijo" maxlength="5" class="mayus" />
+                        <small class="cg-ayuda" *ngIf="!invalido('prefijo')">Los permisos se numeran como <code>{{ejemploPermiso}}</code></small>
+                        <small class="error" *ngIf="invalido('prefijo')">1 a 5 letras o números</small>
+                    </div>
+                    <div class="campo g-6">
+                        <label for="e-sop">Código de soporte</label>
+                        <input id="e-sop" pInputText formControlName="codigo_soporte" maxlength="10" />
+                        <small class="error" *ngIf="invalido('codigo_soporte')">Obligatorio (máx. 10)</small>
+                    </div>
+                    <div class="campo g-12">
+                        <label for="e-logo">Logo <span class="cg-ayuda">(URL de la imagen)</span></label>
+                        <input id="e-logo" pInputText formControlName="logo" maxlength="75" placeholder="https://…" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- CORREO -->
+            <div class="cg-card-body" [hidden]="seccion !== 'correo'">
+                <p class="nota">
+                    <i class="pi pi-info-circle"></i>
+                    Datos del servidor SMTP de la empresa. Hoy el código de firma sale por el correo del sistema y por Telegram;
+                    estos datos se guardan para usar el servidor propio de la empresa.
+                </p>
+                <div class="fila">
+                    <div class="campo g-8">
+                        <label for="e-host">Servidor SMTP</label>
+                        <input id="e-host" pInputText formControlName="host" maxlength="45" placeholder="smtp.empresa.com" />
+                    </div>
+                    <div class="campo g-4">
+                        <label for="e-port">Puerto</label>
+                        <input id="e-port" pInputText formControlName="port" inputmode="numeric" maxlength="5" placeholder="587" />
+                        <small class="error" *ngIf="invalido('port')">Solo números</small>
+                    </div>
+                    <div class="campo g-12">
+                        <label for="e-mail">Correo remitente</label>
+                        <input id="e-mail" pInputText formControlName="mail_send" maxlength="75" placeholder="notificaciones@empresa.com" />
+                        <small class="error" *ngIf="invalido('mail_send')">Correo no válido</small>
+                    </div>
+                    <div class="campo g-12">
+                        <label for="e-pass">Contraseña SMTP</label>
+                        <span class="p-input-icon-right w-full">
+                            <i class="pi clic" [ngClass]="verPassword ? 'pi-eye-slash' : 'pi-eye'" (click)="verPassword = !verPassword"></i>
+                            <input id="e-pass" pInputText [type]="verPassword ? 'text' : 'password'" formControlName="password"
+                                   autocomplete="new-password"
+                                   [placeholder]="passwordConfigurada ? '•••••••• (guardada; escriba para cambiarla)' : 'Sin contraseña'" />
+                        </span>
+                        <small class="cg-ayuda"><i class="pi pi-lock"></i> Nunca se muestra la contraseña guardada.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLANTILLA -->
+            <div class="cg-card-body" [hidden]="seccion !== 'plantilla'">
+                <p class="nota">
+                    <i class="pi pi-info-circle"></i>
+                    El correo se arma así: <b>Parte 1</b> + nombre del usuario + <b>Parte 2</b> + código + <b>Parte 3</b>. Admite HTML.
+                </p>
+                <div class="plantilla-grid">
+                    <div>
+                        <div class="campo">
+                            <label for="e-h1">Parte 1 · antes del nombre</label>
+                            <textarea id="e-h1" pInputTextarea formControlName="html1" rows="6" class="codigo"></textarea>
+                        </div>
+                        <div class="campo">
+                            <label for="e-h2">Parte 2 · entre el nombre y el código</label>
+                            <textarea id="e-h2" pInputTextarea formControlName="html2" rows="4" class="codigo"></textarea>
+                        </div>
+                        <div class="campo">
+                            <label for="e-h3">Parte 3 · después del código</label>
+                            <textarea id="e-h3" pInputTextarea formControlName="html3" rows="6" class="codigo"></textarea>
+                        </div>
+                    </div>
+                    <div class="preview">
+                        <span class="cg-ayuda">Vista previa (nombre y código de ejemplo)</span>
+                        <iframe title="Vista previa del correo" sandbox="" [srcdoc]="vistaPrevia"></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="acciones">
+                <span class="cg-ayuda" *ngIf="form.dirty"><i class="pi pi-circle-fill sin-guardar"></i> Cambios sin guardar</span>
+                <span class="flex-1"></span>
+                <button pButton type="button" class="p-button-text" label="Descartar" [disabled]="!form.dirty" (click)="descartar()"></button>
+                <button pButton type="submit" icon="pi pi-save" label="Guardar cambios" [disabled]="!form.dirty" [loading]="guardando"></button>
+            </footer>
+        </form>
+    </div>
 </div>

@@ -22,9 +22,9 @@ export class SidebarService {
 
   public menu:IMenu[] = [];
   
+  /** El menú lo carga AuthService (login / auth/session) y vive solo en memoria */
   loadingMenu()
   { 
-    this.menu = JSON.parse(localStorage.getItem('abc') || '{}');
   }
 
 

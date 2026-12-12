@@ -1,187 +1,183 @@
 <p-toast position="top-center"></p-toast>
+<p-confirmDialog [style]="{width: '420px'}" [breakpoints]="{'640px': '95vw'}"></p-confirmDialog>
+<p-menu #menuAcciones [popup]="true" [model]="menuItems" appendTo="body"></p-menu>
+
 <div class="row">
     <div class="col-md-12">
-        <div class="card" >
+        <div class="card">
             <div class="card-body">
 
-                    
-                    <button type="button" class="btn btn-primary m-r-10 m-b-10" (click)="addPermiso()" ><i class="mdi mdi-plus-box"></i></button>
-                    <button type="button" class="btn btn-success m-r-10 m-b-10" (click)="openFilter()" ><i class="fa fa-filter"></i></button>
-                    <button type="button" class="btn btn-warning m-r-10 m-b-10" (click)="actualizar()" ><i class="mdi mdi-refresh"></i></button>
-                    
-                  
-                <h6 class="card-subtitle">Usar <i class="mdi mdi-plus-box"></i> para agregar un nuevo permiso ; <i class="fa fa-filter"></i> busca permisos en fechas y estados; <i class="mdi mdi-refresh"></i> actualice para ver el avance </h6>
-                <h6 class="card-subtitle">
-                    <i class="pi pi-trash"></i> Anula el permiso ; <i class="pi pi-list"></i> Diligencia el permiso;<i class="pi pi-file-pdf"></i> visualizar pdf; 
-                    <i class="pi pi-pencil"></i> Firmas supervisor ;  <i class="pi pi-book"></i> agregar observaciones
-                </h6>
-
-                <p-table #dtlistPermiso 
-                [value]="listPermisos"  
-                [rows]="10" 
-                [loading]="loading"
-                [paginator]="true" 
-                responsiveLayout="stack"
-                currentPageReportTemplate="Mostrando {first} de {last} de {totalRecords} registros" 
-                [showCurrentPageReport]="true">
-                    <ng-template pTemplate="header">
-                        <tr>
-                             
-                            <th># Permiso</th>                            
-                            <th>Fecha apertura</th>
-                            <th>Fecha Cierre</th>
-                            <th>Creado por</th>
-                            <th>Tipo Trabajo</th>
-                            <th>Lugar</th>
-                            <th>Estado</th>
-                            <th></th>
-                            <th></th>
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-permiso>
-                        <tr> 
-                            <td><span class="p-column-title"><strong># Permiso</strong></span>{{permiso.prefijo}}-{{permiso.indicativo}}</td>
-                            <td><span class="p-column-title"><strong>Fecha apertura</strong></span>{{permiso.fecha_inicio}}-{{permiso.hora_inicio}}</td>
-                            <td><span class="p-column-title"><strong>Fecha cierre</strong></span>{{permiso.fecha_cierre}}-{{permiso.hora_cierre}}</td>
-                            <td><span class="p-column-title"><strong>Creado por</strong></span>{{permiso.user}}</td>
-                            <td><span class="p-column-title"><strong>Tipo Trabajo</strong></span>{{permiso.nombre_tipo}}</td>
-                            
-                            <td><span class="p-column-title"><strong>Lugar</strong></span>{{permiso.lugar_de_trabajo}}</td>
-                            
-                            <td><span class="p-column-title"><strong>Estado</strong></span>
-                                <ng-container *ngIf="permiso.estado==1">
-                                    <span class="badge badge-success">Abierto</span>
-                                </ng-container>
-                                <ng-container *ngIf="permiso.estado==0">
-                                    <span class="badge badge-warning">Anulado</span>
-                                </ng-container>
-                                <ng-container *ngIf="permiso.estado==2">
-                                    <span class="badge badge-danger">Cerrado</span>
-                                </ng-container>
-                                
-                                
-                            </td>
-                            <td><span class="p-column-title"><strong>Avance</strong></span>
-                                <p-knob [(ngModel)]="permiso.avance" [readonly]="true" [size]="50"></p-knob></td>
-                            <td><!--<span class="p-column-title"><strong>Acciones</strong></span>-->
-                                <button pButton pRipple icon="pi pi-list" [hidden]="permiso.estado!=1" [disabled]="validarLlenado(permiso)" class="p-button-rounded p-button-primary mr2" [routerLink]="['/dashboard/permisoTrabajo' , permiso.id_permiso! , 'preguntas']" [loading]="loading"></button>
-                                <!--<button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-success mr-2"  ></button>-->
-                                <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-warning" [hidden]="permiso.estado!=1 || authService.usuario.id != permiso.id_usuario" (click)="inactive(permiso)"></button>
-                                <button pButton pRipple icon="pi pi-file-pdf" class="p-button-rounded p-button-danger" [routerLink]="['/dashboard/generate-pdf' , permiso.id_permiso! , 'pdf']"></button>
-                                <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-success" [routerLink]="['/dashboard/firmas' , permiso.id_permiso! , 'supervisor']" [hidden]="authService.usuario.role == 'TECNICO_ST' || permiso.estado != 1"></button>
-                                <button pButton pRipple icon="pi pi-book" class="p-button-rounded p-button-success" [routerLink]="['/dashboard/permisoTrabajo' , permiso.id_permiso! , 'observacion']" [hidden]="permiso.estado != 1" ></button>
-                                <button pButton pRipple icon="pi pi-times-circle" class="p-button-rounded p-button-danger" (click)="cerrarPermiso(permiso)" [hidden]="permiso.estado != 2"></button>
-                                <button pButton pRipple icon="pi pi-lock" class="p-button-rounded p-button-warning" (click)="habilitar(permiso)"></button>
-                                
-                                
-                                
-                            </td>
-                        </tr>
-                    </ng-template>
-                    
-                </p-table>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-<!--Modal agregar un permisod e trabajo nuevo, si ya existe uno no se muestra botton-->
-<div class="fondo-modal animated fadeIn fast"
-[class.oculto] = "modalEstado">
-<div class="modal fade none-border show" id="add-new-event" style="display: block; padding-right: 17px;">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title"><strong>Nuevo</strong> Permiso</h4>
-                <button type="button" class="close"  (click)="cerrarModal()" aria-hidden="true">×</button>
-            </div>
-            <form [formGroup]="formPermiso" (submit) = saveClasificacion()>
-            <div class="modal-body">
-                
-                <div class="modal-body">
-                    <div class="p-fluid grid">
-                        <div class="field col-12 md:col-4">
-                            <p-calendar inputId="calendar"  formControlName ="fecha_inicio" class="ng-invalid ng-dirty" [showIcon]="true" [showTime]="true" [showSeconds]="true" placeholder="Fecha permiso"></p-calendar>
-                        </div>
-                        <br>
-                        <div class="field col-12 md:col-4">
-                            <p-dropdown inputId="lugar" formControlName="lugar_de_trabajo" [autoDisplayFirst]="false" [options]="lugar"  optionLabel="name" class="ng-invalid ng-dirty" placeholder="Lugar Trabajo"></p-dropdown>
-                        </div>
-                        <br>
-                        <div class="field col-12 md:col-4">
-                            <p-dropdown inputId="tipo"  (onChange) = "selectedTipo($event)" [autoDisplayFirst]="false" [options]="listTipoTrabajo" optionLabel="nombre" class="ng-invalid ng-dirty" placeholder="Tipo de Trabajo"></p-dropdown>
-                        </div>
+                <!-- Barra superior -->
+                <div class="permisos-toolbar">
+                    <div>
+                        <h4 class="card-title">Permisos de trabajo</h4>
+                        <span class="filtro-activo" *ngIf="!filtroAplicado">Mostrando permisos abiertos</span>
+                        <span class="filtro-activo" *ngIf="filtroAplicado">
+                            Filtro: {{filtroAplicado}}
+                            <button pButton type="button" class="p-button-link p-button-sm" label="Quitar filtro" (click)="limpiarFiltro()"></button>
+                        </span>
                     </div>
-                    
+                    <div class="acciones">
+                        <button pButton type="button" icon="pi pi-plus" label="Nuevo permiso" (click)="addPermiso()"></button>
+                        <button pButton type="button" icon="pi pi-filter" label="Filtrar" class="p-button-outlined" (click)="openFilter()"></button>
+                        <button pButton type="button" icon="pi pi-refresh" class="p-button-outlined p-button-secondary"
+                                pTooltip="Actualizar avance" tooltipPosition="bottom" (click)="actualizar()" [loading]="loading"></button>
+                    </div>
                 </div>
-                <div class="modal-footer">
-                     
-                    <button type="button" class="btn btn-danger waves-effect waves-light save-category" type="submit"  [disabled]="this.formPermiso.invalid">Guardar</button>
-                    <button type="button" class="btn btn-secondary waves-effect" (click)="cerrarModal()">Cerrar</button>
-                </div> 
-               
+
+                <!-- Cargando: tarjetas esqueleto -->
+                <div class="permisos-grid" *ngIf="loading && !listPermisos.length">
+                    <div class="permiso-card skeleton" *ngFor="let s of [1,2,3,4]">
+                        <div class="sk sk-title"></div>
+                        <div class="sk"></div>
+                        <div class="sk"></div>
+                        <div class="sk sk-short"></div>
+                    </div>
+                </div>
+
+                <!-- Listado en tarjetas -->
+                <div class="permisos-grid" *ngIf="listPermisos.length" [class.recargando]="loading">
+                    <article class="permiso-card" *ngFor="let permiso of permisosPagina"
+                             [ngClass]="'estado-' + estadoInfo(permiso).severity">
+
+                        <header class="pc-header">
+                            <span class="pc-numero">{{numero(permiso)}}</span>
+                            <span class="badge-estado" [ngClass]="'badge-' + estadoInfo(permiso).severity">
+                                {{estadoInfo(permiso).label}}
+                            </span>
+                        </header>
+
+                        <div class="pc-body">
+                            <h5 class="pc-tipo" [title]="permiso.nombre_tipo">{{permiso.nombre_tipo}}</h5>
+                            <p class="pc-lugar"><i class="pi pi-map-marker"></i> {{permiso.lugar_de_trabajo}}</p>
+
+                            <dl class="pc-datos">
+                                <div>
+                                    <dt>Apertura</dt>
+                                    <dd>{{permiso.fecha_inicio}} <small>{{permiso.hora_inicio}}</small></dd>
+                                </div>
+                                <div>
+                                    <dt>Cierre</dt>
+                                    <dd *ngIf="permiso.fecha_cierre; else sinCierre">
+                                        {{permiso.fecha_cierre}} <small>{{permiso.hora_cierre}}</small>
+                                    </dd>
+                                    <ng-template #sinCierre><dd class="pc-vacio">—</dd></ng-template>
+                                </div>
+                                <div class="pc-full">
+                                    <dt>Creado por</dt>
+                                    <dd><i class="pi pi-user"></i> {{permiso.user}}</dd>
+                                </div>
+                            </dl>
+
+                            <div class="pc-avance">
+                                <div class="pc-avance-label">
+                                    <span>Avance</span>
+                                    <b>{{permiso.avance | number:'1.0-0'}}%</b>
+                                </div>
+                                <div class="barra" role="progressbar" [attr.aria-valuenow]="permiso.avance"
+                                     aria-valuemin="0" aria-valuemax="100">
+                                    <div class="barra-relleno" [style.width.%]="permiso.avance"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="pc-footer">
+                            <button type="button" class="btn-card btn-primario"
+                                    *ngIf="permiso.estado == 1"
+                                    [disabled]="!permiso.esIntegrante"
+                                    [title]="permiso.esIntegrante ? 'Diligenciar el permiso' : 'No es integrante de este permiso'"
+                                    [routerLink]="['/dashboard/permisoTrabajo', permiso.id_permiso, 'preguntas']">
+                                <i class="pi pi-list"></i> Diligenciar
+                            </button>
+                            <button type="button" class="btn-card btn-icono" title="Más acciones"
+                                    (click)="openMenu(menuAcciones, $event, permiso)">
+                                <i class="pi pi-ellipsis-v"></i>
+                            </button>
+                        </footer>
+                    </article>
+                </div>
+
+                <!-- Sin resultados -->
+                <div class="empty" *ngIf="!loading && !listPermisos.length">
+                    <i class="pi pi-inbox"></i>
+                    <ng-container *ngIf="!filtroAplicado">No hay permisos abiertos. Cree uno con <b>Nuevo permiso</b>.</ng-container>
+                    <ng-container *ngIf="filtroAplicado">No se encontraron permisos con ese filtro.</ng-container>
+                </div>
+
+                <!-- Paginación -->
+                <nav class="paginacion" *ngIf="totalPaginas > 1">
+                    <span class="pag-info">
+                        Mostrando {{(pagina - 1) * porPagina + 1}} a {{Math.min(pagina * porPagina, listPermisos.length)}}
+                        de {{listPermisos.length}} permisos
+                    </span>
+                    <div class="pag-botones">
+                        <button type="button" class="btn-card btn-icono" [disabled]="pagina === 1"
+                                (click)="irAPagina(pagina - 1)" title="Anterior"><i class="pi pi-chevron-left"></i></button>
+                        <button type="button" class="btn-card btn-pag" *ngFor="let n of paginas"
+                                [class.activa]="n === pagina" (click)="irAPagina(n)">{{n}}</button>
+                        <button type="button" class="btn-card btn-icono" [disabled]="pagina === totalPaginas"
+                                (click)="irAPagina(pagina + 1)" title="Siguiente"><i class="pi pi-chevron-right"></i></button>
+                    </div>
+                </nav>
             </div>
-            </form>
         </div>
     </div>
-</div>
 </div>
 
-<!--filter-->
- 
-<div class="fondo-modal animated fadeIn fast"
-[class.oculto] = "dialogFilter">
-<div class="modal fade none-border show" id="add-new-event" style="display: block; padding-right: 17px;">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title"><strong>Buscar</strong> Permiso</h4>
-                <button type="button" class="close"  (click)="closeFilter()" aria-hidden="true">×</button>
-            </div>
-            <form [formGroup]="formSearch" (submit) = searchPermiso()>
-            <div class="modal-body">
-                
-                <div class="modal-body">
-                    <div class="p-fluid grid">
-                        <div class="field col-12 md:col-4">
-                            <p-calendar inputId="calendar"  formControlName ="fecha" class="ng-invalid ng-dirty" [showIcon]="true"  placeholder="Fecha permiso"></p-calendar>
-                        </div>
-                        <br>
-                        <div class="field col-12 md:col-4">
-                            <p-dropdown inputId="estado" formControlName="estado" [autoDisplayFirst]="false" [options]="estado"  optionLabel="estado" optionValue="id" class="ng-invalid ng-dirty" placeholder="Estado permiso"></p-dropdown>
-                        </div>
-                        <br>
-                       
-                    </div>
-                    
-                </div>
-                <div class="modal-footer">
-                     
-                    <button type="button" class="btn btn-danger waves-effect waves-light save-category" type="submit"  [disabled]="this.formSearch.invalid">Buscar</button>
-                    <button type="button" class="btn btn-secondary waves-effect" (click)="closeFilter()">Cerrar</button>
-                </div> 
-               
-            </div>
-            </form>
+<!-- Nuevo permiso -->
+<p-dialog header="Nuevo permiso de trabajo" [(visible)]="displayNew" [modal]="true" [draggable]="false"
+          [style]="{width: '480px'}" [breakpoints]="{'640px': '95vw'}">
+    <form [formGroup]="formPermiso" (ngSubmit)="saveClasificacion()" id="formNuevoPermiso" class="p-fluid">
+        <div class="form-field">
+            <label for="fecha_inicio">Fecha y hora de inicio</label>
+            <p-calendar inputId="fecha_inicio" formControlName="fecha_inicio" [showIcon]="true" [showTime]="true"
+                        dateFormat="yy-mm-dd" appendTo="body" placeholder="Seleccione fecha y hora"></p-calendar>
         </div>
-    </div>
-</div>
-</div>
-<!--
-    Button activate por el sr hss
--->
-<p-dialog header="Permisos N° {{selectedPermiso.id_permiso}}" [(visible)]="displayAuthorization" [breakpoints]="{'960px': '75vw', '640px': '100vw'}" [style]="{width: '50vw'}">
-    <div class="row">
-        <div class="col-md-12">
-            <span>Creado Por: </span> {{selectedPermiso.user}}
+        <div class="form-field">
+            <label for="lugar">Lugar de trabajo</label>
+            <p-dropdown inputId="lugar" formControlName="lugar_de_trabajo" [options]="lugar" optionLabel="name"
+                        [autoDisplayFirst]="false" appendTo="body" placeholder="Seleccione el lugar"></p-dropdown>
         </div>
-    </div>
-    <div class="row">
-        <div class="col-md-12">
-            <p-table #permisoAptitud 
-            [value]="listPermisoAptitud"    
-            responsiveLayout="stack" >
+        <div class="form-field">
+            <label for="tipo">Tipo de trabajo</label>
+            <p-dropdown inputId="tipo" formControlName="tipo_trabajo" [options]="listTipoTrabajo" optionLabel="nombre"
+                        [autoDisplayFirst]="false" [filter]="listTipoTrabajo.length > 8" appendTo="body"
+                        placeholder="Seleccione el tipo"></p-dropdown>
+        </div>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" label="Cancelar" class="p-button-text" (click)="cerrarModal()"></button>
+        <button pButton type="submit" form="formNuevoPermiso" label="Crear permiso" icon="pi pi-check"
+                [disabled]="formPermiso.invalid" [loading]="saving"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Filtro -->
+<p-dialog header="Buscar permisos" [(visible)]="displayFilter" [modal]="true" [draggable]="false"
+          [style]="{width: '420px'}" [breakpoints]="{'640px': '95vw'}">
+    <form [formGroup]="formSearch" (ngSubmit)="searchPermiso()" id="formFiltro" class="p-fluid">
+        <div class="form-field">
+            <label for="fecha">Fecha de apertura</label>
+            <p-calendar inputId="fecha" formControlName="fecha" [showIcon]="true" dateFormat="yy-mm-dd"
+                        appendTo="body" placeholder="Seleccione la fecha"></p-calendar>
+        </div>
+        <div class="form-field">
+            <label for="estado">Estado</label>
+            <p-dropdown inputId="estado" formControlName="estado" [options]="estado" optionLabel="estado" optionValue="id"
+                        [autoDisplayFirst]="false" appendTo="body" placeholder="Seleccione el estado"></p-dropdown>
+        </div>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" label="Cancelar" class="p-button-text" (click)="closeFilter()"></button>
+        <button pButton type="submit" form="formFiltro" label="Buscar" icon="pi pi-search" [disabled]="formSearch.invalid"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Aptitud de integrantes (supervisor) -->
+<p-dialog header="Aptitud de integrantes · Permiso {{selectedPermiso.numero}}" [(visible)]="displayAuthorization"
+          [modal]="true" [draggable]="false" [style]="{width: '640px'}" [breakpoints]="{'960px': '80vw', '640px': '95vw'}">
+    <p class="text-muted">Creado por: <b>{{selectedPermiso.user}}</b></p>
+    <p-table [value]="listPermisoAptitud" responsiveLayout="stack">
         <ng-template pTemplate="header">
             <tr>
                 <th>Empleado</th>
@@ -191,33 +187,33 @@
         </ng-template>
         <ng-template pTemplate="body" let-aptitud>
             <tr>
-                <td><span class="p-column-title"><strong>Empleado</strong></span>{{aptitud.user}}</td>
-                <td><span class="p-column-title"><strong>Estado</strong></span>{{aptitud.estado}}</td>
-                <td >
-                    <button 
-                        pButton 
-                        pRipple 
-                        icon="pi pi-check-circle" 
-                        class="p-button-rounded p-button-success"
-                        [hidden]="aptitud.estado != 'PENDING'" 
-                        (click)="confirmation_permiso_aptitud(aptitud)"
-                        ></button>
-                    <button pButton pRipple icon="pi pi-eye" class="p-button-rounded p-button-info" (click)="view_search_empleado_aptitud(aptitud)" ></button>
+                <td><span class="p-column-title">Empleado</span>{{aptitud.user}}</td>
+                <td>
+                    <span class="p-column-title">Estado</span>
+                    <p-tag [value]="aptitudInfo(aptitud.estado).label" [severity]="aptitudInfo(aptitud.estado).severity"></p-tag>
+                </td>
+                <td>
+                    <div class="acciones-fila">
+                        <button pButton type="button" icon="pi pi-eye" class="p-button-sm p-button-text"
+                                pTooltip="Ver respuestas" (click)="view_search_empleado_aptitud(aptitud)"></button>
+                        <button pButton type="button" icon="pi pi-check" label="Aprobar" class="p-button-sm p-button-success"
+                                *ngIf="aptitud.estado == 'PENDING'" (click)="confirmation_permiso_aptitud(aptitud)"></button>
+                    </div>
                 </td>
             </tr>
         </ng-template>
-        </p-table>
-        </div>
-    </div>
-
-
+        <ng-template pTemplate="emptymessage">
+            <tr><td colspan="3"><div class="empty">Ningún integrante ha respondido aún.</div></td></tr>
+        </ng-template>
+    </p-table>
 </p-dialog>
-<!--preguntas-->
-<p-dialog header="Preguntas" [(visible)]="displayQuestions" [breakpoints]="{'960px': '75vw', '640px': '100vw'}" [style]="{width: '50vw'}">
-    <div class="row">
-        <div class="col-md-12"> 
-            <p-tag *ngFor="let item of listEmpleadoAptitud" value="{{item.nombre}}" [severity]="item.respuesta === 'Si' ? 'danger' : 'info'"></p-tag>
-        </div>
+
+<!-- Respuestas de un integrante -->
+<p-dialog header="Respuestas de aptitud" [(visible)]="displayQuestions" [modal]="true" [draggable]="false"
+          [style]="{width: '520px'}" [breakpoints]="{'640px': '95vw'}">
+    <p class="text-muted"><p-tag severity="danger" value="Sí"></p-tag> indica una condición de riesgo.</p>
+    <div class="preguntas-lista">
+        <p-tag *ngFor="let item of listEmpleadoAptitud" [value]="item.nombre + ': ' + (item.respuesta || '—')"
+               [severity]="item.respuesta === 'Si' ? 'danger' : 'info'"></p-tag>
     </div>
 </p-dialog>
-<p-confirmDialog header="Confirmation" icon="pi pi-exclamation-triangle"></p-confirmDialog>

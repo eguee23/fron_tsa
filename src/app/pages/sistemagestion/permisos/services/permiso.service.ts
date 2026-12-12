@@ -65,6 +65,25 @@ export class PermisoService {
     return this.http.post(`${url_base}seguridad/observacion/img` , formData);
   } 
 
+  // ---------- Firma del empleado
+  /** Todo lo de la pantalla de firma en una llamada */
+  firmaPanel(permiso_id:number):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/firma/empleado/panel` , { permiso_id });
+  }
+
+  /** Envía el código al correo del usuario de la sesión */
+  firmaEnviarCodigo(id_permiso:number):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/sendMail/tokenFirma` , { id_permiso });
+  }
+
+  /** Verifica el código y firma en la misma llamada */
+  firmaFirmar(id_permiso:number , token:string):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/permisosEmpleados/firmarEmpleado` , { id_permiso , token });
+  }
+
   infoParaFirmarCreadorEmpleado(data:any)
   {
     return this.http.post(`${url_base}seguridad/permisosEmpleados/infoAdd`, data);
@@ -101,6 +120,18 @@ export class PermisoService {
                   .set("id_permiso" , data.id_permiso);
     return this.http.get(`${url_base}seguridad/preguntas/findbypermisoandempleado` , {params:params});
   }*/
+
+  /** Carga (o crea si no existe) el formulario de condición actual en una sola llamada */
+  init_aptitud(id_permiso:number):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/preguntas/init` , { id_permiso });
+  }
+
+  /** Envía todas las respuestas juntas; el backend guarda y responde APROVED | PENDING */
+  responder_aptitud(id_permiso_aptitud:number , respuestas:{id_empleado_aptitud:number , respuesta:string}[]):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/preguntas/responder` , { id_permiso_aptitud , respuestas });
+  }
 
   updated_aptitud(data:any):Observable<any>{
      

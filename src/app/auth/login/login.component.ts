@@ -1,7 +1,7 @@
 import { AuthService } from './../auth.service';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Component, ElementRef, ViewChild } from '@angular/core';
-import { Router } from '@angular/router'; 
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ErrorHandlingService } from 'src/app/services/error-handling.service';
 
@@ -9,71 +9,62 @@ import { ErrorHandlingService } from 'src/app/services/error-handling.service';
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css'],
-  providers:[MessageService]
+  providers: [MessageService]
 })
 export class LoginComponent {
-  @ViewChild('passwordInput') passwordInput:ElementRef | undefined;
 
-  public viewPass:boolean = false;
+  public viewPass = false;
+  public cargando = false;
+  public error = '';
+  public readonly anio = new Date().getFullYear();
 
+  // Solo se recuerda el correo (no es un secreto); la sesión vive en una cookie HttpOnly
   public formLogin = this.fb.group({
-    email:[ localStorage.getItem('email') ||'',[Validators.required,Validators.email]],
-    password:['',[Validators.required,Validators.minLength(3)]],
-    remember:[false]
+    email: [localStorage.getItem('email') || '', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+    remember: [!!localStorage.getItem('email')]
   });
 
+  constructor(private router: Router,
+              private fb: FormBuilder,
+              private authService: AuthService,
+              private messageService: MessageService,
+              private errorHandlingService: ErrorHandlingService) { }
 
-  constructor( private router:Router ,
-    private fb:FormBuilder,
-    private authService: AuthService,
-    private messageService:MessageService,
-    private errorHandlingService:ErrorHandlingService
-    ) { }
- 
-
-  login(){
-    
-    if(this.formLogin.valid)
-    {
-
-    this.authService.login(this.formLogin.value)
-    .subscribe( resp => {
-          if(this.formLogin.get('remember')?.value)
-          {
-            localStorage.setItem('email' , this.formLogin.get('email')?.value);
-
-          }else{
-            localStorage.removeItem('email');
-          }
-          this.router.navigateByUrl('/');
-    },  () => {
-
-      this.messageService.add({severity:'warn' , summary:'Datos Errados' , detail:this.errorHandlingService.error.error.response})
-
-    })
-    
-  
-  }else{
-    this.messageService.add({severity:'error' , summary:'Campos Obligatorios' , detail:'Todos los campos son obligatorios'})
-
-  } 
-
+  invalido(campo: string): boolean {
+    const c = this.formLogin.get(campo);
+    return !!c && c.invalid && (c.touched || c.dirty);
   }
 
-
-  viewPassword()
-  {
-    const inputElement: HTMLInputElement = this.passwordInput?.nativeElement;
-    if(this.viewPass)
-    {
-      inputElement.type='password';
-      this.viewPass = false;
-
-    }else{ 
-      this.viewPass = true;
-      inputElement.type = 'text';
-
+  login() {
+    this.error = '';
+    if (this.formLogin.invalid) {
+      this.formLogin.markAllAsTouched();
+      return;
     }
+
+    this.cargando = true;
+    this.errorHandlingService.error = null;
+    const { email, remember } = this.formLogin.value;
+
+    this.authService.login(this.formLogin.value).subscribe({
+      next: () => {
+        remember ? localStorage.setItem('email', email) : localStorage.removeItem('email');
+        this.router.navigateByUrl('/');
+      },
+      error: () => {
+        this.cargando = false;
+        this.formLogin.get('password')?.reset();
+        const r = this.errorHandlingService.error?.error?.response;
+        this.error = typeof r === 'string' ? this.traducir(r) : 'No fue posible conectar con el servidor. Intente de nuevo.';
+      }
+    });
   }
 
+  private traducir(msg: string): string {
+    const m = msg.toLowerCase();
+    if (m.includes('credenciales')) { return 'Correo o contraseña incorrectos.'; }
+    if (m.includes('inactivo')) { return 'Su usuario está inactivo. Contacte al administrador.'; }
+    return msg;
+  }
 }

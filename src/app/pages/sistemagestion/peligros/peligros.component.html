@@ -1,216 +1,189 @@
+<p-toast></p-toast>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-          
-             <!--inicio-->
-                <div class="">
-                    <div class="row">
-                        <div class="col-lg-3">
-                            <div class="card-body">
-                                <h4 class="card-title m-t-10">Categorias</h4>
-                                <div class="row">
-                                    <div class="col-md-12">
-                                        <div id="calendar-events">
-                                            <div class="calendar-events ui-draggable ui-draggable-handle"     style="position: relative;" *ngFor="let item of clasificacionList" (click)="searchPeligroByClasificacion(item)" >
-                                                <i class="fa fa-circle text-info"></i> {{item.nombre}}
-                                            </div>
-                                        </div>
-                                        <!--butoon-->
-                                        <button (click)="activarModal()" class="btn m-t-10 btn-info btn-block waves-effect waves-light"><i class="ti-plus"></i> Categoria</button>
-                                    </div>
-                                </div>
+<div class="cg">
+    <div class="cg-header">
+        <span class="cg-icono"><i class="pi pi-exclamation-triangle"></i></span>
+        <div class="cg-titulo">
+            <h4>Peligros y controles</h4>
+            <span>Catálogo que se ofrece al diligenciar el permiso de trabajo · {{totalPeligros}} peligros activos</span>
+        </div>
+        <div class="cg-acciones" *ngIf="puedeEditar">
+            <button pButton type="button" icon="pi pi-plus" label="Nuevo peligro" (click)="nuevoPeligro()"></button>
+        </div>
+    </div>
+
+    <div class="cg-layout">
+        <!-- Clasificaciones -->
+        <aside class="cg-card">
+            <div class="nav-titulo">
+                <span>Clasificación</span>
+                <button *ngIf="esAdmin" pButton type="button" class="p-button-text p-button-sm" icon="pi pi-plus"
+                        pTooltip="Nueva clasificación" (click)="nuevaClasificacion()" aria-label="Nueva clasificación"></button>
+            </div>
+            <ul class="cg-nav">
+                <li>
+                    <button type="button" [class.activo]="seleccion === 0" (click)="seleccion = 0">
+                        <i class="pi pi-th-large"></i>
+                        <span class="cg-nav-texto">Todas</span>
+                        <span class="cg-contador">{{totalPeligros}}</span>
+                    </button>
+                </li>
+                <li *ngFor="let c of clasificaciones">
+                    <button type="button" [class.activo]="seleccion === c.id_clasificacion" (click)="seleccion = c.id_clasificacion">
+                        <i class="pi pi-tag"></i>
+                        <span class="cg-nav-texto">{{c.nombre}}</span>
+                        <span class="cg-contador">{{activos(c)}}</span>
+                    </button>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Peligros -->
+        <section>
+            <div class="toolbar">
+                <span class="cg-buscar">
+                    <i class="pi pi-search"></i>
+                    <input pInputText type="text" [(ngModel)]="filtro" placeholder="Buscar peligro, consecuencia o control" />
+                </span>
+                <label class="ver-inactivos" *ngIf="inactivosOcultos > 0 || verInactivos">
+                    <p-inputSwitch [(ngModel)]="verInactivos"></p-inputSwitch>
+                    Ver inactivos ({{inactivosOcultos}})
+                </label>
+                <button *ngIf="esAdmin && clasificacionActual" pButton type="button" class="p-button-text p-button-sm"
+                        icon="pi pi-pencil" label="Renombrar clasificación" (click)="renombrarClasificacion(clasificacionActual!)"></button>
+            </div>
+
+            <div class="cg-card cg-vacio" *ngIf="cargando"><i class="pi pi-spin pi-spinner"></i>Cargando catálogo…</div>
+
+            <div class="cg-card cg-vacio" *ngIf="!cargando && peligrosVisibles.length === 0">
+                <i class="pi pi-inbox"></i>
+                <ng-container *ngIf="filtro; else sinDatos">No hay peligros que coincidan con "{{filtro}}".</ng-container>
+                <ng-template #sinDatos>Esta clasificación aún no tiene peligros.</ng-template>
+                <div *ngIf="puedeEditar && !filtro" class="m-t-10">
+                    <button pButton type="button" class="p-button-outlined p-button-sm" icon="pi pi-plus" label="Agregar el primero" (click)="nuevoPeligro()"></button>
+                </div>
+            </div>
+
+            <div *ngFor="let g of peligrosVisibles; trackBy: porGrupo" class="grupo">
+                <h5 class="grupo-titulo" *ngIf="!seleccion">{{g.clasificacion.nombre}} <small>{{g.peligros.length}}</small></h5>
+
+                <article class="cg-card peligro" *ngFor="let p of g.peligros; trackBy: porPeligro" [class.inactivo]="!p.activo">
+                    <header (click)="alternar(p)" (keydown.enter)="alternar(p)" tabindex="0" role="button"
+                            [attr.aria-expanded]="abiertos.has(p.id_peligro)">
+                        <i class="pi chevron" [ngClass]="abiertos.has(p.id_peligro) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                        <div class="peligro-texto">
+                            <strong>{{p.nombre}}</strong>
+                            <span class="resumen">{{p.consecuencias}}</span>
+                        </div>
+                        <span class="meta">
+                            <span class="cg-estado neutro" pTooltip="Controles"><i class="pi pi-shield"></i> {{p.controles.length}}</span>
+                            <span class="cg-estado aviso" *ngIf="p.controles.length === 0"><i class="pi pi-exclamation-circle"></i> Sin controles</span>
+                            <span class="cg-estado neutro" *ngIf="!p.activo"><i class="pi pi-eye-slash"></i> Inactivo</span>
+                        </span>
+                    </header>
+
+                    <div class="detalle" *ngIf="abiertos.has(p.id_peligro)">
+                        <div class="bloque">
+                            <span class="etiqueta">Consecuencias</span>
+                            <p class="consecuencias">{{p.consecuencias}}</p>
+                        </div>
+
+                        <div class="bloque">
+                            <span class="etiqueta">Controles ({{p.controles.length}})</span>
+                            <ul class="controles">
+                                <li *ngFor="let c of p.controles; trackBy: porControl">
+                                    <ng-container *ngIf="controlEditando !== c; else editandoControl">
+                                        <i class="pi pi-check-circle"></i>
+                                        <span class="flex-1">{{c.nombre}}</span>
+                                        <ng-container *ngIf="puedeEditar">
+                                            <button pButton type="button" class="p-button-text p-button-sm p-button-secondary" icon="pi pi-pencil"
+                                                    (click)="editarControl(c)" aria-label="Editar control"></button>
+                                            <button pButton type="button" class="p-button-text p-button-sm p-button-danger" icon="pi pi-trash"
+                                                    (click)="eliminarControl(p, c)" aria-label="Eliminar control"></button>
+                                        </ng-container>
+                                    </ng-container>
+                                    <ng-template #editandoControl>
+                                        <input pInputText class="flex-1" [(ngModel)]="textoControl" (keyup.enter)="guardarControl()" (keyup.escape)="controlEditando = null" />
+                                        <button pButton type="button" class="p-button-sm" icon="pi pi-check" (click)="guardarControl()" aria-label="Guardar"></button>
+                                        <button pButton type="button" class="p-button-text p-button-sm p-button-secondary" icon="pi pi-times" (click)="controlEditando = null" aria-label="Cancelar"></button>
+                                    </ng-template>
+                                </li>
+                                <li class="vacio" *ngIf="p.controles.length === 0">Agregue al menos un control para mitigar este peligro.</li>
+                            </ul>
+                            <div class="nuevo-control" *ngIf="puedeEditar">
+                                <input pInputText [(ngModel)]="nuevoControl[p.id_peligro]" placeholder="Nuevo control (p. ej. Uso de arnés certificado)"
+                                       (keyup.enter)="agregarControl(p)" />
+                                <button pButton type="button" icon="pi pi-plus" label="Agregar" class="p-button-outlined"
+                                        [disabled]="(nuevoControl[p.id_peligro] || '').trim().length < 3" (click)="agregarControl(p)"></button>
                             </div>
                         </div>
-                        <div class="col-lg-9">
-                              <!--animacion cargando 
-                                    <div class="row animated fadeIn fast" *ngIf="cargando">
-                                        <div class="col-md-12">
-                                            <div class="alert alert-info text-center" role="alert">
-                                                <h4 class="alert-heading">Cargando</h4>
-                                                <i class="fa fa-spin fa-refresh fa-2"></i>
-                                                <p class="mb-0">Por favor espere</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                     fin cargando-->
-                            <p-progressBar mode="indeterminate" [style]="{'height': '6px'}" *ngIf="cargando"></p-progressBar>
-                            <div class="row animated fadeIn fast" *ngIf="!cargando">
-                                <div class="col-md-12">
-                                    <!--tabla-->
-                                    <div class="card">
-                                        <div class="card-body">
-                                            <h4 class="card-title">Peligro <strong>{{peligroSeleccionado}}</strong></h4>
-                                            <h6 class="card-subtitle">Clasificacion de peligros y controles</h6>
-                                            <button (click)="activarModalPeligro()" [disabled]="activadoButtonPeligro" class="btn btn-info waves-effect waves-light"><i class="ti-plus"></i> Peligro</button>
-                                            <!--<div class="table-responsive">
-                                                 <table class="table full-color-table full-primary-table hover-table">
-                                                    <thead>
-                                                        <tr >
-                                                            
-                                                            <th>Clasificación</th>
-                                                            <th>Nombre</th>
-                                                            <th>Consecuencias</th>                                                             
-                                                            <th class="text-nowrap">Action</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        <tr *ngFor="let peligro of peligrosList" >
-                                                            
-                                                            <td><i class="fa fa-bars cursor" id="{{peligro.id_peligro}}" (click)="openModelControles(peligro)"></i>{{peligro.nombreClasificacion}}</td>
-                                                            <td>{{peligro.nombre}}</td>
-                                                            <td>{{peligro.consecuencias}}</td>
-                                                            <td class="text-nowrap">
-                                                                
-                                                                <a 
-                                                                data-toggle="tooltip" data-original-title="Close"
-                                                                class="cursor"
-                                                                (click) = "deletePeligro(peligro)"> <i class="fa fa-close text-danger"></i> </a>
-                                                            </td>
-                                                            
-                                                        </tr>
-                                                         
-                                                    </tbody>
-                                                </table>  
-                                            </div>
-                                            <button class="btn btn-secondary">Anteriores</button>
-                                            &nbsp;
-                                            <button class="btn btn-secondary">Siguientes</button> -->
-                                            <p-table
-                                                #peligros
-                                                [value]="peligrosList"
-                                                dataKey="id_peligro"
-                                                [paginator]="true"
-                                                [rows]="10"
-                                                [showCurrentPageReport]="true"
-                                                currentPageReportTemplate="Mostrando {first} de {last} de {totalRecords} resultados"
-                                                [rowsPerPageOptions]="[10,25,50]"
-                                                styleClass="p-datatable-gridlines" 
-                                            >
-                                            <ng-template pTemplate="header">
-                                                <tr>
-                                                    <th>Item</th>
-                                                    <th>Clasificación</th>
-                                                    <th>Nombre</th>
-                                                    <th>Consecuencias</th>
-                                                    <th class="text-nowrap">Acción</th>
-                                                </tr>
-                                            </ng-template>
-                                            <ng-template pTemplate="body" let-item>
-                                                <tr>
-                                                    <td><i class="fa fa-bars cursor"   (click)="openModelControles(item)"></i></td>
-                                                    <td>{{item.nombreClasificacion}}</td>
-                                                    <td>{{item.nombre}}</td>
-                                                    <td>{{item.consecuencias}}</td>
-                                                    <td><a 
-                                                        data-toggle="tooltip" data-original-title="Close"
-                                                        class="cursor"
-                                                        (click) = "deletePeligro(item)"> <i class="fa fa-close text-danger"></i> </a></td>
-                                                </tr>
-                                            </ng-template>
-                                            
-                                            
-                                                
-                                            </p-table>
-                                        </div>
-                                    </div>
-                                    <!--fin tabla-->
-                                </div>
-                            </div>
-                        </div>
+
+                        <footer>
+                            <span class="cg-ayuda"><i class="pi pi-file"></i> Usado en {{p.usos | number:'1.0-0':'es'}} permiso(s)</span>
+                            <span class="flex-1"></span>
+                            <ng-container *ngIf="puedeEditar">
+                                <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-pencil" label="Editar" (click)="editarPeligro(p)"></button>
+                                <button pButton type="button" class="p-button-text p-button-sm p-button-secondary"
+                                        [icon]="p.activo ? 'pi pi-eye-slash' : 'pi pi-eye'" [label]="p.activo ? 'Desactivar' : 'Activar'"
+                                        (click)="cambiarEstado(p)"></button>
+                                <button *ngIf="p.usos === 0" pButton type="button" class="p-button-text p-button-sm p-button-danger" icon="pi pi-trash"
+                                        label="Eliminar" (click)="eliminarPeligro(p)"></button>
+                            </ng-container>
+                        </footer>
                     </div>
-                </div>
-             <!--fin-->
-                
-            
-        </div>
-    </div>
-</div> 
-
-
-<!--modal-->
-<div class="fondo-modal animated fadeIn fast"
-    [class.oculto] = "modalEstado">
-    
-<div class="modal fade none-border show" id="add-new-event" style="display: block; padding-right: 17px;">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title"><strong>Nueva</strong> Categoria</h4>
-                <button type="button" class="close"  (click)="cerrarModal()" aria-hidden="true">×</button>
+                </article>
             </div>
-            <form   [formGroup]="formClasificacion" (submit) = saveClasificacion()>
-                <div class="modal-body">
-                
-                    <div class="row">
-                        <div class="col-md-12">
-                            <label class="control-label">Nombre</label>
-                            <input class="form-control form-white" placeholder="Ingrese la categoria" type="text" name="nombre"
-                            formControlName ="nombre"
-                            >
-                        </div>
-                       
-                    </div>
-                
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-danger waves-effect waves-light save-category" type="submit" [disabled]="formClasificacion.invalid">Guardar</button>
-                    <button type="button" class="btn btn-secondary waves-effect" (click)="cerrarModal()">Cerrar</button>
-                </div> 
-            </form>
-        </div>
+        </section>
     </div>
 </div>
-</div>
-<!--fin modal-->
 
-<!--Modal Peligros-->
-<div class="fondo-modal animated fadeIn fast"
-[class.oculto] = "modalPeligro">
-    <div class="modal fade show" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel1" style="display: block;">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h4 class="modal-title" id="exampleModalLabel1"> <strong>Nuevo</strong> Peligro</h4>
-                    <button type="button" class="close" (click)="cerrarModalPeligro()" aria-label="Close"><span aria-hidden="true">×</span></button>
-                </div>
-                <form [formGroup]="formPeligro" (submit)="savePeligro()">
-                <div class="modal-body">
-                   
-                        <div class="form-group">
-                            <label for="recipient-name" class="control-label">Nombre</label>
-                            <input type="text" class="form-control" id="recipient-name1" formControlName="nombre">
-                        </div>
-                        <div class="form-group">
-                            <label for="form-clasificacion" class="control-label">Clasificación</label>
-                            <select class="form-control custom-select"  formControlName="id_clasificacion">
-                                 <option *ngFor="let item of clasificacionList" value="{{item.id_clasificacion}}">{{item.nombre}}</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="message-text" class="control-label">Consecuencias</label>
-                            <textarea class="form-control" id="message-text1" rows="7" formControlName="consecuencias"></textarea>
-                        </div>
-                
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" (click)="cerrarModalPeligro()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary" [disabled]="formPeligro.invalid">Guardar</button>
-                </div></form>
-            </div>
+<!-- Peligro -->
+<p-dialog [header]="editando ? 'Editar peligro' : 'Nuevo peligro'" [(visible)]="dialogoPeligro" [modal]="true"
+          [style]="{width: '560px'}" [breakpoints]="{'640px': '95vw'}">
+    <form class="cg-form" [formGroup]="formPeligro" (ngSubmit)="guardarPeligro()" id="formPeligro">
+        <div class="campo">
+            <label for="pel-clas">Clasificación</label>
+            <p-dropdown inputId="pel-clas" [options]="clasificaciones" optionLabel="nombre" optionValue="id_clasificacion"
+                        formControlName="id_clasificacion" placeholder="Seleccione" appendTo="body"></p-dropdown>
+            <small class="error" *ngIf="invalido('id_clasificacion')">Seleccione una clasificación</small>
         </div>
+        <div class="campo">
+            <label for="pel-nombre">Nombre del peligro</label>
+            <input id="pel-nombre" pInputText formControlName="nombre" maxlength="75" placeholder="p. ej. Trabajo en alturas" />
+            <small class="error" *ngIf="invalido('nombre')">Entre 3 y 75 caracteres</small>
+        </div>
+        <div class="campo">
+            <label for="pel-cons">Consecuencias</label>
+            <textarea id="pel-cons" pInputTextarea formControlName="consecuencias" rows="5" maxlength="500"
+                      placeholder="Lesiones o daños que puede causar"></textarea>
+            <small class="cg-ayuda">{{formPeligro.value.consecuencias?.length || 0}}/500</small>
+        </div>
+        <p class="cg-ayuda" *ngIf="editando && editando.usos > 0">
+            <i class="pi pi-info-circle"></i> Este peligro está en {{editando.usos}} permiso(s); los cambios se verán también en ellos.
+        </p>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" class="p-button-text" label="Cancelar" (click)="dialogoPeligro = false"></button>
+        <button pButton type="submit" form="formPeligro" icon="pi pi-check" label="Guardar" [loading]="guardando"></button>
+    </ng-template>
+</p-dialog>
+
+<!-- Clasificación -->
+<p-dialog [header]="clasificacionEditando ? 'Renombrar clasificación' : 'Nueva clasificación'" [(visible)]="dialogoClasificacion"
+          [modal]="true" [style]="{width: '420px'}" [breakpoints]="{'640px': '95vw'}">
+    <div class="cg-form">
+        <div class="campo">
+            <label for="clas-nombre">Nombre</label>
+            <input id="clas-nombre" pInputText [(ngModel)]="nombreClasificacion" maxlength="45" (keyup.enter)="guardarClasificacion()" />
+        </div>
+        <p class="cg-ayuda">Las clasificaciones son comunes a todas las empresas.</p>
     </div>
-</div>
-<!--fin modal peligros-->
-
-<!--modal Controles-->
-
-    <app-sg-controles
-        [estadoModal] = "estadoModalControles"
-        (estadoModal) = "estadoModalControles = $event"
-        [idpeligro]   = "idpeligro"
-    >
-
-    </app-sg-controles>
- 
-<!--fin modal Controles-->
+    <ng-template pTemplate="footer">
+        <button *ngIf="clasificacionEditando && clasificacionEditando.peligros.length === 0" pButton type="button"
+                class="p-button-text p-button-danger mr-auto" icon="pi pi-trash" label="Eliminar"
+                (click)="eliminarClasificacion(clasificacionEditando!)"></button>
+        <button pButton type="button" class="p-button-text" label="Cancelar" (click)="dialogoClasificacion = false"></button>
+        <button pButton type="button" icon="pi pi-check" label="Guardar" [disabled]="nombreClasificacion.trim().length < 3"
+                (click)="guardarClasificacion()"></button>
+    </ng-template>
+</p-dialog>

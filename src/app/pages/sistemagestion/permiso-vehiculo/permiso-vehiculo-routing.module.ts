@@ -1,25 +1,18 @@
-import { Component, NgModule } from "@angular/core";
-import { Route, RouterModule, Routes } from "@angular/router";  
+import { NgModule } from "@angular/core";
+import { RouterModule, Routes } from "@angular/router";
 import { AddComponent } from "./add/add.component";
-import { PermisoVehiculoRoutingResolveService } from "./services/permiso-vehiculo-routing-resolver.service";
 
-
-const pvehiculo:Routes = [
-     
-    
+// Sin resolver: la pantalla trae el permiso junto con todo lo demás en una sola llamada
+const pvehiculo: Routes = [
     {
-        path:':id/add',
-        component:AddComponent , 
-        resolve: {
-            permiso: PermisoVehiculoRoutingResolveService,
-        },
-        data:{titulo: 'Peligros'},
+        path: ':id/add',
+        component: AddComponent,
+        data: { titulo: 'Inspección de vehículos' },
     },
-    
 ];
 
 @NgModule({
-    imports:[RouterModule.forChild(pvehiculo)],
-    exports:[RouterModule],
+    imports: [RouterModule.forChild(pvehiculo)],
+    exports: [RouterModule],
 })
 export class PermisoVehiculoRoutingModule {}

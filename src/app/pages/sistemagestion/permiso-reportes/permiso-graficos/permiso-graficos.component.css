@@ -1,39 +1,70 @@
-:host ::ng-deep .p-organizationchart {
-    .p-person {
-        padding: 0;
-        border: 0 none;
-    }
+.flex-1 { flex: 1; }
+.nowrap { white-space: nowrap; }
+.cargando { opacity: .55; pointer-events: none; transition: opacity .2s; }
 
-    .node-header, .node-content {
-        padding: .5em .7rem;
-    }
+.filtros { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.periodo { margin-left: auto; }
 
-    .node-header {
-        background-color: #495ebb;
-        color: #ffffff;
-    }
+.cg-kpi small.sube { color: #0b8fa3; }
+.cg-kpi small.baja { color: #92400e; }
 
-    .node-content {
-        text-align: center;
-        border: 1px solid #495ebb;
-    }
+.bloque { padding: 1.15rem 1.3rem; margin-bottom: 1.25rem; }
+.bloque h5 { font-weight: 700; font-size: 1rem; margin: 0 0 1rem; display: flex; align-items: center; gap: .5rem; color: #1f2430; }
+.bloque h5 > i { color: #0b8fa3; }
+.bloque h6 { font-size: .85rem; font-weight: 600; color: #374151; margin: 1rem 0 .5rem; }
+.bloque h6:first-of-type { margin-top: 0; }
+.bloque-tit { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.bloque-tit h5 { margin: 0; }
 
-    .node-content img {
-        border-radius: 50%;
-    }
+.grafica { height: 260px; }
 
-    .department-cfo {
-        background-color: #7247bc;
-        color: #ffffff;
-    }
+.rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.25rem; align-items: start; }
+@media (max-width: 991px) { .rejilla { grid-template-columns: 1fr; } }
 
-    .department-coo {
-        background-color: #a534b6;
-        color: #ffffff;
-    }
+/* Barras horizontales y medidores */
+.barra { height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; }
+.barra i { display: block; height: 100%; background: #0b8fa3; border-radius: 4px; min-width: 2px; }
+.medidor { margin-bottom: 1rem; }
+.med-tit, .b-tit { display: flex; justify-content: space-between; gap: .75rem; font-size: .88rem; margin-bottom: .3rem; color: #1f2430; }
+.med-tit b { font-size: 1rem; }
+.barras { list-style: none; padding: 0; margin: 0; }
+.barras li { margin-bottom: .7rem; }
+.b-tit span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-tit b { white-space: nowrap; }
+.b-tit b small { color: #6b7280; font-weight: 400; }
 
-    .department-cto {
-        background-color: #e9286f;
-        color: #ffffff;
-    }
+.txt-alerta { color: #b4233a; font-weight: 600; }
+.enlace { color: #0b8fa3; font-weight: 600; font-size: .88rem; }
+.nota { display: flex; gap: .6rem; background: #f0fbfd; color: #0e5560; border-radius: 8px; padding: .65rem .85rem; margin-bottom: 1rem; font-size: .85rem; line-height: 1.4; }
+.nota i { margin-top: .15rem; }
+.ok-linea { color: #166534; font-size: .88rem; margin: 0 0 .5rem; }
+
+.lista-simple { list-style: none; padding: 0; margin: 0 0 .5rem; }
+.lista-simple li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .4rem 0; border-bottom: 1px dashed #eef0f3; font-size: .88rem; }
+.lista-simple li:last-child { border-bottom: 0; }
+
+.tabla-mini { width: 100%; font-size: .88rem; border-collapse: collapse; }
+.tabla-mini td { padding: .4rem .25rem; border-bottom: 1px dashed #eef0f3; }
+.tabla-mini tr:last-child td { border-bottom: 0; }
+.tabla-mini .pos { width: 1.6rem; color: #9ca3af; }
+.tabla-mini .num { text-align: right; font-weight: 600; white-space: nowrap; }
+.tabla-mini .num .cg-estado { margin-left: .35rem; }
+
+/* Listado */
+.lista-filtros { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin-bottom: .75rem; }
+.lista-filtros .cg-buscar { margin-left: auto; }
+.conteo { background: rgba(0, 0, 0, .07); border-radius: 999px; padding: 0 .45rem; font-size: .75rem; margin-left: .3rem; }
+:host ::ng-deep .tabla-permisos th.c, :host ::ng-deep .tabla-permisos td.c { text-align: center; }
+:host ::ng-deep .tabla-permisos tr.anulado td { color: #9ca3af; }
+:host ::ng-deep .tabla-permisos td .cg-estado + .cg-estado { margin-left: .25rem; }
+
+/* Evita que la tabla ensanche la página en pantallas pequeñas */
+:host { display: block; min-width: 0; max-width: 100%; }
+.bloque, .rejilla > * { min-width: 0; max-width: 100%; }
+:host ::ng-deep .tabla-permisos .p-datatable-wrapper { overflow-x: auto; }
+@media (max-width: 640px) {
+    .periodo { margin-left: 0; width: 100%; }
+    .lista-filtros .cg-buscar { margin-left: 0; width: 100%; }
+    .lista-filtros .cg-buscar input { width: 100%; }
+    .grafica { height: 200px; }
 }

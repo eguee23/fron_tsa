@@ -1,253 +1,268 @@
-import { Component, OnInit } from '@angular/core';
-import { AuthService } from 'src/app/auth/auth.service';
-import { UsuariosService} from '../../../../services/usuarios.service';
-
-import {Message, MessageService} from 'primeng/api';
-import { ActivatedRoute } from '@angular/router';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { interval, Subscription } from 'rxjs';
 import { PermisoService } from '../../permisos/services/permiso.service';
-import { SistemaGestionService } from 'src/app/services/sistema-gestion.service';
-import { interval, map, Observable, Subscription, take } from 'rxjs';
-import { FormBuilder, Validators } from '@angular/forms';
-import { ErrorHandlingService } from 'src/app/services/error-handling.service';
+
+type Paso = 'revisar' | 'codigo' | 'firmado';
+
+interface Pendiente { tipo: string; detalle: string; }
+
 @Component({
   selector: 'app-firma-empleado',
   templateUrl: './firma-empleado.component.html',
-  styles: [
-  ],
-  providers:[MessageService]
+  styleUrls: ['./firma-empleado.component.css'],
+  providers: [MessageService]
 })
-export class FirmaEmpleadoComponent implements OnInit {
+export class FirmaEmpleadoComponent implements OnInit, OnDestroy {
 
- 
+  idPermiso = 0;
+  data: any = null;
+  cargando = true;
+  errorCarga = '';
 
-  public timeLeft:number = 120;
-  public intervalSusb:Subscription | undefined;
-///
-public infoPermiso:any;
- 
-   
-  private _idPermiso:any;
-  private _permiso:any;
- 
-  public msgs:Message[] = [];
+  paso: Paso = 'revisar';
+  enviando = false;
+  firmando = false;
+  reFirmar = false;
 
-  public item:any = "" ;
+  readonly LARGO = 6;
+  digitos: string[] = Array(this.LARGO).fill('');
+  errorCodigo = '';
 
-  public listFirmas:any[] =[];
+  segundos = 0;            // vigencia del código
+  private reloj?: Subscription;
+  private subs = new Subscription();
 
-  public form = this.fb.group({
-    token : ['' , [Validators.required , Validators.maxLength(4)]]
-  })
+  /** Secciones del resumen abiertas */
+  abiertas = new Set<string>(['pre']);
 
-  constructor(public _authService:AuthService , 
-    private _usuariosService:UsuariosService ,
-     private _route:ActivatedRoute ,
-     private _permisoService:PermisoService,
-     private _sistemaGestionService:SistemaGestionService ,
-     private messageService:MessageService ,
-     private fb:FormBuilder , private errorHandlingService:ErrorHandlingService) {
-        this._idPermiso = this._route.snapshot.params["id"];
-        //console.log(this._idPermiso);
-     }
+  @ViewChildren('celda') celdas!: QueryList<ElementRef<HTMLInputElement>>;
 
-  ngOnInit(): void { 
-    this.getPermiso();
-    this.getListEmpleadoPermiso();
-    this.item = {step_1 : true ,step_2: false , step_3 : false}
-  }
-  getInfoParaFirma() {
-    const data = {
-      id_user : this._authService.usuario.id,
-      id_permiso : this._idPermiso
-    }
-     if(this._authService.usuario.id == this.permiso.id_usuario)
-     {
-      this._permisoService.infoParaFirmarCreadorEmpleado(data).subscribe((resp:any) => {
-          this.infoPermiso = resp.response;  
-        //console.log(resp.response);
-      } , () => {
-        //console.log(this.errorHandlingService.error);
-      })  
-     }else{
+  /** A dónde ir para resolver cada pendiente */
+  private readonly rutas: Record<string, string> = {
+    'EPP': 'elementos-epp', 'EPCC': 'elementos-epp', 'Herramientas': 'elementos-epp',
+    'Peligros': 'permisoPeligros', 'Inspección': 'permisoInspeccion'
+  };
 
-       this._permisoService.inforParaFirmaEmpleado(data).subscribe((resp:any) => {
-        this.infoPermiso = resp.response;  
-          //console.log(resp.response);
-      } , () => {
-        //console.log(this.errorHandlingService.error);
-      })  
-     }
-  }
-  
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private permisoService: PermisoService,
+    private messageService: MessageService
+  ) { }
 
-  get permiso()
-  {
-    return this._permiso;
+  ngOnInit(): void {
+    this.subs.add(this.route.paramMap.subscribe(p => {
+      this.idPermiso = Number(p.get('id')) || 0;
+      this.cargar();
+    }));
   }
 
-  set permiso(value:any) 
-  {
-    this._permiso = value;
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+    this.reloj?.unsubscribe();
   }
 
-  ///////////////////////////
-   
+  // ------------------------------------------------------------ carga: 1 llamada
 
-  getPermiso()
-  {
-      this._permisoService.findById(this._idPermiso).subscribe((resp:any) => {
-        this.permiso = resp.response[0]; 
-        this.getInfoParaFirma();
-      })
-  }
-
-  getListEmpleadoPermiso(){
-    this._sistemaGestionService.getListPermisoEmpleado(this._idPermiso).subscribe((resp:any) => {
-        this.listFirmas = resp;
-    })
-  }
- 
-   
-  generarToken()
-  {  
-    this.timeLeft = 120;
-    const data = {
-        id_user : this._authService.usuario.id,
-        email : this._authService.usuario.email,
-        user  : this._authService.usuario.user, 
-        id_permiso: this._idPermiso,
-        id_empresa: this._authService.usuario.id_empresa
-    }
-
-    this._sistemaGestionService.generateTokenFirma(data).subscribe({
-      next:(resp:any)=>{
-
-        this.item.step_1 = false;
-        this.item.step_2 = true;         
-          this.messageService.add({severity:'success' ,summary:'Confirmación' , detail:'Correo enviado con éxito' });
-          
-          this.intervalSusb = this.returnConteo().subscribe((valor) => {
-            
-             this.timeLeft--;
-
-             if (this.timeLeft === 0) {
-              this.intervalSusb?.unsubscribe();
-              this.item.step_2  = false;
-              this.item.step_1 = true;
-           }
-          })
-      },
-      error:(error)=>{
-        //console.log(error);
-        //console.log(this.errorHandlingService.error);
-        if(this.errorHandlingService.error.status === 422)
-        {          
-             this.displayErrores(this.errorHandlingService.error.error.response);
-        }else{
-
-          this.messageService.add({severity:'error', summary: 'Error', detail: this.errorHandlingService.error.error.response});
-
+  cargar() {
+    this.cargando = !this.data;
+    this.errorCarga = '';
+    this.permisoService.firmaPanel(this.idPermiso).subscribe({
+      next: (resp: any) => {
+        this.data = resp.response;
+        this.cargando = false;
+        if (this.paso !== 'codigo') {
+          this.paso = this.data.firmado && !this.reFirmar ? 'firmado' : 'revisar';
         }
-        
+      },
+      error: (err) => {
+        this.cargando = false;
+        this.errorCarga = this.mensaje(err, 'No se pudo cargar la información del permiso');
       }
-    })
-  }
-
-  displayErrores(data:any)
-  {
-    data.forEach((element:any) => {
-        this.messageService.add({
-          severity:'error',
-          summary:'Datos Pendientes',
-          detail: `${element.tipo} : ${element.value}`
-        })
     });
   }
 
-  validarToken()
-  {
-    const data = {
-      token : this.form.get('token')?.value,
-      id_user : this._authService.usuario.id
-    }
-    this._sistemaGestionService.validarTokenMail(data).subscribe((resp:any) => {
-        this.intervalSusb?.unsubscribe();
-           
-            
-              this.firmarElectronicamente();
-           
-    } , error => {
-      this.messageService.add({severity:'error', summary: 'Error', detail: this.errorHandlingService.error.error.response});
-    })
+  // ------------------------------------------------------------ estado
+
+  get abierto(): boolean { return this.data?.permiso?.estado == 1; }
+  get pendientes(): Pendiente[] { return this.data?.pendientes || []; }
+  get puedeFirmar(): boolean { return this.abierto && this.data?.es_integrante && !this.pendientes.length; }
+
+  get firmados(): number { return (this.data?.integrantes || []).filter((i: any) => i.firmado).length; }
+  get total(): number { return (this.data?.integrantes || []).length; }
+
+  get preoperacionalPorTipo(): { tipo: string, items: any[] }[] {
+    const mapa = new Map<string, any[]>();
+    (this.data?.preoperacional || []).forEach((p: any) => {
+      if (!mapa.has(p.tipo)) { mapa.set(p.tipo, []); }
+      mapa.get(p.tipo)!.push(p);
+    });
+    return Array.from(mapa.entries()).map(([tipo, items]) => ({ tipo, items }));
   }
 
-  firmarElectronicamente()
-  {
-    const data = {
-      id_permiso:this._idPermiso,
-      id_empleado : this._authService.usuario.id
-    }
-    this._sistemaGestionService.firmarElectronicamente(data).subscribe((resp:any) => {
-
-      this.messageService.add({severity:'success' ,summary:'Confirmación' , detail: resp.response });
-
-      this.getListEmpleadoPermiso();
-      this.item.step_1 = false;
-      this.item.step_2 = false;
-      this.item.step_3 = true;
-
-      setTimeout(() => {
-        this.item.step_1 = true;
-        this.item.step_2 = false;
-        this.item.step_3 = false;
-      }, 2000)
-     
-    } , error => {
-      this.item.step_1 = true;
-      this.item.step_2 = false;
-      this.item.step_3 = false;
-      this.messageService.add({severity:'error', summary: 'Error', detail: this.errorHandlingService.error.error.response});
-    })
-  }
-/////////////////////////
-  ngOnDestroy(): void {
-    //Called once, before the instance is destroyed.
-    //Add 'implements OnDestroy' to the class.
-    this.intervalSusb?.unsubscribe();
+  rutaDe(p: Pendiente): string | null {
+    const r = this.rutas[p.tipo];
+    return r ? `/dashboard/${r}/${this.idPermiso}/add` : null;
   }
 
-  //////////////////////////////////////////////////////////////////////////////////////////////////
-
-  get timeLeftString() {
-    const minutes = Math.floor(this.timeLeft / 60).toString().padStart(2, '0');
-    const seconds = (this.timeLeft % 60).toString().padStart(2, '0');
-    return `00:${minutes}:${seconds}`;
+  alternar(seccion: string) {
+    this.abiertas.has(seccion) ? this.abiertas.delete(seccion) : this.abiertas.add(seccion);
   }
 
-
-  returnConteo():Observable<number>
-  {
-    return interval(1000).pipe(
-      take(120),
-      map(valor => {return valor + 1}))
+  iniciales(n: string): string {
+    return (n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   }
 
-  back() {
-    window.history.back();
-    }
+  // ------------------------------------------------------------ paso 2: código
 
+  canales: string[] = ['correo'];
 
-    actualizar() {
-      this.getPermiso();
-      this.getListEmpleadoPermiso();
-      this.item = {step_1 : true ,step_2: false , step_3 : false}
+  get canalesTexto(): string {
+    const destinos: string[] = [];
+    if (this.canales.includes('correo')) { destinos.push(this.data?.email || 'su correo'); }
+    if (this.canales.includes('telegram')) { destinos.push('su Telegram'); }
+    return destinos.join(' y ');
+  }
+
+  enviarCodigo() {
+    if (!this.puedeFirmar || this.enviando) { return; }
+    this.enviando = true;
+    this.permisoService.firmaEnviarCodigo(this.idPermiso).subscribe({
+      next: (resp: any) => {
+        this.enviando = false;
+        const r = resp?.response;
+        this.canales = Array.isArray(r?.canales) ? r.canales : ['correo'];
+        if (r?.telegram_error) {
+          this.messageService.add({ severity: 'warn', summary: 'No llegó a Telegram', detail: r.telegram_error });
+        }
+        this.paso = 'codigo';
+        this.digitos = Array(this.LARGO).fill('');
+        this.errorCodigo = '';
+        this.iniciarReloj();
+        setTimeout(() => this.enfocar(0));
+      },
+      error: (err) => {
+        this.enviando = false;
+        // 422: el backend devuelve la lista de requisitos pendientes
+        if (err?.status === 422 && Array.isArray(err.error?.response)) {
+          this.data.pendientes = err.error.response.map((e: any) => ({ tipo: e.tipo, detalle: e.value }));
+          this.messageService.add({ severity: 'warn', summary: 'Requisitos pendientes', detail: 'Complete lo indicado antes de firmar' });
+        } else {
+          this.messageService.add({ severity: 'error', summary: 'No se pudo enviar el código', detail: this.mensaje(err, 'Intente de nuevo') });
+        }
       }
+    });
+  }
 
-    beningFirmar(_t52: any) {
+  private iniciarReloj() {
+    this.reloj?.unsubscribe();
+    this.segundos = 120;
+    this.reloj = interval(1000).subscribe(() => {
+      this.segundos--;
+      if (this.segundos <= 0) { this.reloj?.unsubscribe(); }
+    });
+  }
 
+  get relojTexto(): string {
+    const m = Math.floor(this.segundos / 60);
+    const s = String(this.segundos % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
 
-      this.generarToken();
+  get codigo(): string { return this.digitos.join(''); }
+  get codigoCompleto(): boolean { return this.codigo.length === this.LARGO; }
+
+  onDigito(i: number, ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const limpio = input.value.toLowerCase().replace(/[^0-9a-f]/g, '');
+    if (limpio.length > 1) {           // pegó o autocompletó varios caracteres
+      this.repartir(limpio, i);
+      return;
+    }
+    this.digitos[i] = limpio;
+    input.value = limpio;
+    this.errorCodigo = '';
+    if (limpio && i < this.LARGO - 1) { this.enfocar(i + 1); }
+    if (this.codigoCompleto) { this.firmar(); }
+  }
+
+  onTecla(i: number, ev: KeyboardEvent) {
+    if (ev.key === 'Backspace' && !this.digitos[i] && i > 0) {
+      this.digitos[i - 1] = '';
+      this.enfocar(i - 1);
+      ev.preventDefault();
+    } else if (ev.key === 'ArrowLeft' && i > 0) {
+      this.enfocar(i - 1);
+    } else if (ev.key === 'ArrowRight' && i < this.LARGO - 1) {
+      this.enfocar(i + 1);
+    } else if (ev.key === 'Enter' && this.codigoCompleto) {
+      this.firmar();
+    }
+  }
+
+  onPegar(ev: ClipboardEvent) {
+    const texto = (ev.clipboardData?.getData('text') || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+    if (!texto) { return; }
+    ev.preventDefault();
+    this.repartir(texto, 0);
+  }
+
+  private repartir(texto: string, desde: number) {
+    texto.slice(0, this.LARGO - desde).split('').forEach((c, k) => this.digitos[desde + k] = c);
+    this.errorCodigo = '';
+    const siguiente = Math.min(desde + texto.length, this.LARGO - 1);
+    setTimeout(() => this.enfocar(siguiente));
+    if (this.codigoCompleto) { this.firmar(); }
+  }
+
+  private enfocar(i: number) {
+    const el = this.celdas?.get(i)?.nativeElement;
+    el?.focus();
+    el?.select();
+  }
+
+  // ------------------------------------------------------------ paso 3: firmar (código + firma en 1 llamada)
+
+  firmar() {
+    if (!this.codigoCompleto || this.firmando) { return; }
+    if (this.segundos <= 0) { this.errorCodigo = 'El código expiró. Solicite uno nuevo.'; return; }
+
+    this.firmando = true;
+    this.permisoService.firmaFirmar(this.idPermiso, this.codigo).subscribe({
+      next: () => {
+        this.firmando = false;
+        this.reloj?.unsubscribe();
+        this.reFirmar = false;
+        this.paso = 'firmado';
+        this.cargar();
+      },
+      error: (err) => {
+        this.firmando = false;
+        this.errorCodigo = this.mensaje(err, 'No se pudo firmar');
+        this.digitos = Array(this.LARGO).fill('');
+        setTimeout(() => this.enfocar(0));
       }
-      
+    });
+  }
 
+  cancelarCodigo() {
+    this.reloj?.unsubscribe();
+    this.paso = this.data?.firmado && !this.reFirmar ? 'firmado' : 'revisar';
+  }
+
+  volverAFirmar() {
+    this.reFirmar = true;
+    this.paso = 'revisar';
+  }
+
+  volver() {
+    this.router.navigate(['/dashboard/permisoTrabajo', this.idPermiso, 'permiso']);
+  }
+
+  private mensaje(err: any, defecto: string): string {
+    const r = err?.error?.response;
+    return typeof r === 'string' ? r : defecto;
+  }
 }

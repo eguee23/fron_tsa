@@ -1,130 +1,154 @@
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-12">
-                        <span class="p-fluid">
-                            <p-dropdown [options]="empresas" [(ngModel)]="selectedEmpresa" 
-                            placeholder="Seleccione"
-                            [showClear]="true"
-                            optionLabel="razon_social"></p-dropdown>
-                        </span>
+<p-toast></p-toast>
+
+<div class="cg">
+    <div class="cg-header">
+        <span class="cg-icono"><i class="pi pi-pencil"></i></span>
+        <div class="cg-titulo">
+            <h4>Firmantes de permisos</h4>
+            <span>Quién firma cada permiso de trabajo según su cargo</span>
+        </div>
+    </div>
+
+    <div class="cg-card cg-vacio" *ngIf="cargando"><i class="pi pi-spin pi-spinner"></i>Cargando…</div>
+    <div class="cg-card cg-vacio" *ngIf="sinPermiso"><i class="pi pi-lock"></i>Solo el administrador general puede configurar los firmantes.</div>
+
+    <ng-container *ngIf="!cargando && !sinPermiso">
+        <!-- Alertas -->
+        <div class="alerta error" *ngFor="let c of sinFirmante">
+            <i class="pi pi-times-circle"></i>
+            <div class="flex-1">
+                <b>{{c.nombre}} no tiene firmante.</b>
+                Los permisos nuevos se crean sin esta firma.
+            </div>
+            <button pButton type="button" class="p-button-sm p-button-danger" icon="pi pi-user-plus" label="Asignar" (click)="abrirAsignar(c)"></button>
+        </div>
+        <div class="alerta aviso" *ngIf="totalHuerfanas > 0">
+            <i class="pi pi-exclamation-triangle"></i>
+            <div class="flex-1">
+                <b>{{totalHuerfanas | number:'1.0-0':'es'}} firmas pendientes</b> están asignadas a firmantes que ya no están activos,
+                así que nadie las puede completar. Revise el historial de cada cargo para pasarlas al firmante actual.
+            </div>
+        </div>
+        <div class="alerta aviso" *ngFor="let f of sinLlave">
+            <i class="pi pi-key"></i>
+            <div class="flex-1"><b>{{f.user}}</b> no tiene llave de firma electrónica y no podrá firmar.</div>
+            <button pButton type="button" class="p-button-sm p-button-warning" icon="pi pi-key" label="Generar llave" (click)="generarLlave(f)"></button>
+        </div>
+
+        <!-- Cargos -->
+        <div class="cargos">
+            <section class="cg-card cargo" *ngFor="let c of cargos; trackBy: porCargo">
+                <header>
+                    <div class="flex-1">
+                        <h5>{{c.nombre}}</h5>
+                        <p class="cg-ayuda">{{c.ayuda}}</p>
+                    </div>
+                </header>
+
+                <!-- Firmante activo -->
+                <div class="firmante" *ngFor="let f of c.activas; trackBy: porFirma">
+                    <span class="avatar">{{iniciales(f.user)}}</span>
+                    <div class="flex-1 min-0">
+                        <b class="nombre">{{f.user}}</b>
+                        <small class="cg-ayuda d-block truncar">{{f.email}}</small>
+                        <div class="estados">
+                            <span class="cg-estado ok"><i class="pi pi-check"></i> Activo</span>
+                            <span class="cg-estado" [ngClass]="f.tiene_llave ? 'ok' : 'error'">
+                                <i class="pi" [ngClass]="f.tiene_llave ? 'pi-key' : 'pi-times-circle'"></i>
+                                {{ f.tiene_llave ? 'Con llave de firma' : 'Sin llave de firma' }}
+                            </span>
+                            <span class="cg-estado error" *ngIf="!f.usuario_activo"><i class="pi pi-ban"></i> Usuario desactivado</span>
+                        </div>
                     </div>
                 </div>
-                <hr>
-                <div class="row">
-                    <div class="col-md-12">
-                        <span class="p-fluid">
-                            <p-button label="Buscar" icon="pi pi-search" iconPos="right" [loading]="loading"  (onClick)="getFirmas()" ></p-button>
-                        </span>
-                    </div>
+                <div class="vacio" *ngIf="!c.activas.length">
+                    <i class="pi pi-user-minus"></i> Sin firmante asignado
                 </div>
-            </div>
+
+                <dl class="cifras" *ngIf="c.activas[0] as f">
+                    <div><dt>Firmados</dt><dd>{{f.firmadas | number:'1.0-0':'es'}}</dd></div>
+                    <div><dt>Pendientes</dt><dd [class.aviso]="f.pendientes > 0">{{f.pendientes | number:'1.0-0':'es'}}</dd></div>
+                    <div><dt>Última firma</dt><dd>{{f.ultima_firma ? (f.ultima_firma | date:'d MMM y':'':'es') : '—'}}</dd></div>
+                </dl>
+
+                <div class="acciones">
+                    <button pButton type="button" [icon]="c.activas.length ? 'pi pi-sync' : 'pi pi-user-plus'"
+                            [label]="c.activas.length ? 'Cambiar firmante' : 'Asignar firmante'" (click)="abrirAsignar(c)"></button>
+                    <button *ngIf="c.activas[0] as f" pButton type="button" class="p-button-text p-button-secondary"
+                            icon="pi pi-user-minus" label="Quitar" (click)="desactivar(c, f)"></button>
+                </div>
+
+                <!-- Historial -->
+                <div class="historial" *ngIf="c.historial.length">
+                    <button type="button" class="hist-toggle" (click)="alternarHistorial(c)" [attr.aria-expanded]="historialAbierto.has(c.cargo)">
+                        <i class="pi" [ngClass]="historialAbierto.has(c.cargo) ? 'pi-chevron-down' : 'pi-chevron-right'"></i>
+                        Firmantes anteriores ({{c.historial.length}})
+                        <span class="cg-estado aviso" *ngIf="c.huerfanas"><i class="pi pi-exclamation-triangle"></i> {{c.huerfanas | number:'1.0-0':'es'}} pendientes sin firmar</span>
+                    </button>
+                    <ul *ngIf="historialAbierto.has(c.cargo)">
+                        <li *ngFor="let f of c.historial; trackBy: porFirma">
+                            <span class="avatar pequeno">{{iniciales(f.user)}}</span>
+                            <div class="flex-1 min-0">
+                                <span class="truncar d-block">{{f.user}}</span>
+                                <small class="cg-ayuda">{{f.firmadas | number:'1.0-0':'es'}} firmados
+                                    <ng-container *ngIf="f.pendientes"> · <b class="txt-aviso">{{f.pendientes}} pendientes</b>
+                                        desde {{f.pendiente_desde | date:'MMM y':'':'es'}}</ng-container>
+                                </small>
+                            </div>
+                            <div class="hist-acc" *ngIf="(f.pendientes && c.activas.length) || f.usuario_activo">
+                            <button *ngIf="f.pendientes && c.activas.length" pButton type="button" class="p-button-sm p-button-outlined"
+                                    icon="pi pi-arrow-right" label="Pasar pendientes" [pTooltip]="'A ' + c.activas[0].user"
+                                    (click)="reasignarPendientes(c, f)"></button>
+                            <button *ngIf="f.usuario_activo" pButton type="button" class="p-button-sm p-button-text p-button-secondary"
+                                    icon="pi pi-replay" pTooltip="Volver a activar como firmante" (click)="reactivar(c, f)" label="Reactivar"></button>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </section>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <p-toast></p-toast>
-                <p-toolbar styleClass="mb-4">
-                    <ng-template pTemplate="left">
-                        <button pButton pRipple   icon="pi pi-plus" class="p-button-success mr-2" (click)="openNew()"></button>
-                    </ng-template>
-             
-                </p-toolbar>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <p-table #dtlistFirmas
-                [value]="listFirmas"  
-                [rows]="10"  
-                [paginator]="true" 
-                responsiveLayout="stack"
-                currentPageReportTemplate="Mostrando {first} de {last} de {totalRecords} registros" 
-                [showCurrentPageReport]="true">
-                <ng-template pTemplate="header">
-                    <tr>
-                        
-                        <th>Nombre</th>
-                        <th>Estado</th>
-                        <th>Email</th>
-                        <th></th>
-                    </tr>
-                </ng-template>
-                <ng-template pTemplate="body" let-user>
-                    <tr>
-                        <td><span class="p-column-title"><strong>Nombre</strong></span>{{user.user}}</td>
-                        <td><span class="p-column-title"><strong>Estado</strong></span>{{user.estado}}</td>
-                        <td><span class="p-column-title"><strong>Email</strong></span>{{user.email}}</td>
-                        <td>
-                            <button pButton pRipple icon="pi pi-eye" class="p-button-rounded p-button-warning" (click)="openDialogFirma(user)"></button>
-                        </td>
-                    </tr>
-                </ng-template>
-                
-                
-                </p-table>
-            </div>
-        </div>
-    </div>
+
+        <p class="cg-ayuda nota">
+            <i class="pi pi-info-circle"></i>
+            Cambiar el firmante no altera los permisos ya firmados: cada firma conserva a quien la hizo.
+            Solo pueden firmar usuarios activos con rol ADMIN_ADMIN, ADMIN_ST o ADMIN_SG.
+        </p>
+    </ng-container>
 </div>
 
-
-<!--p-dialog-->
-<p-dialog [(visible)]="visibleDialog" [style]="{width: '450px'}" header="Nuevo tipo firma" [modal]="true" styleClass="p-fluid">
-    <ng-template pTemplate="content">
-          
-        <form [formGroup]="formFirma" (submit)="validate()">
-            <div class="field">
-                <label for="empresa">Empresa</label>
-                <p-dropdown [options]="empresas" 
-                placeholder="Seleccione"
-                [showClear]="true"
-                optionLabel="razon_social" optionValue="id_empresa" formControlName="id_empresa"></p-dropdown>
-            </div> 
-            <div class="field">
-                <label class="mb-3">Categoria</label>
-                <p-dropdown [options]="tipo"  
-                placeholder="Seleccione"
-                [showClear]="true"
-
-                optionLabel="tipo"
-                optionValue="value"
-                formControlName="cargo"
-                ></p-dropdown>
-            </div>
-            <div class="field">
-                <label for="mb-3">Usuario</label>
-                <p-autoComplete  
-                [suggestions]="usuarios" 
-                (completeMethod)="getUsuarios($event)" 
-                dataKey="id" 
-                [minLength]="4" 
-                field="user" 
-                [disabled]="!this.formFirma.get('id_empresa')?.value"  
-                (onSelect)="changeUser($event)"
-                ></p-autoComplete>
-            </div>
-            <hr> 
-            <button pButton pRipple label="Guardar" icon="pi pi-check" class="p-button-text" ></button>
-        </form>
+<p-dialog [header]="(cargoDialogo?.activas?.length ? 'Cambiar firmante · ' : 'Asignar firmante · ') + (cargoDialogo?.nombre || '')"
+          [(visible)]="dialogo" [modal]="true" [style]="{width: '520px'}" [breakpoints]="{'640px': '95vw'}">
+    <div class="cg-form" *ngIf="cargoDialogo as c">
+        <div class="actual" *ngIf="c.activas[0] as f">
+            <span class="cg-ayuda">Firmante actual</span>
+            <b>{{f.user}}</b>
+        </div>
+        <div class="campo">
+            <label for="f-user">Nuevo firmante</label>
+            <p-dropdown inputId="f-user" [options]="opcionesCandidatos" [(ngModel)]="idUser" optionLabel="label" optionValue="value"
+                        [filter]="true" filterBy="label,email" placeholder="Buscar usuario" appendTo="body" emptyFilterMessage="Sin resultados">
+                <ng-template let-o pTemplate="item">
+                    <div class="opcion">
+                        <span>{{o.label}}</span>
+                        <small class="cg-ayuda">{{o.email}} · {{o.role}}</small>
+                    </div>
+                </ng-template>
+            </p-dropdown>
+        </div>
+        <div class="campo check" *ngIf="pendientesActuales > 0">
+            <p-checkbox [(ngModel)]="reasignar" [binary]="true" inputId="f-reasignar"></p-checkbox>
+            <label for="f-reasignar">
+                Pasar las <b>{{pendientesActuales | number:'1.0-0':'es'}}</b> firmas pendientes de {{c.activas[0].user}}
+                a {{ nombreElegido || 'el nuevo firmante' }}
+            </label>
+        </div>
+        <p class="cg-ayuda" *ngIf="pendientesActuales > 0 && !reasignar">
+            <i class="pi pi-exclamation-triangle txt-aviso"></i>
+            Si no las pasa, esas firmas quedarán pendientes sin nadie que las pueda completar.
+        </p>
+    </div>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" class="p-button-text" label="Cancelar" (click)="dialogo = false"></button>
+        <button pButton type="button" icon="pi pi-check" label="Guardar" [disabled]="!idUser" [loading]="guardando" (click)="asignar()"></button>
     </ng-template>
- 
-</p-dialog>
-<!--fin p-dialog-->
-<p-dialog [(visible)]="DialogFirma" [style]="{width: '450px'}" header="Firma Pública" [modal]="true" styleClass="p-fluid">
-    <ng-template pTemplate="content">
-          
-          
-            <!--<textarea pInputTextarea [(ngModel)]="selectedUser.public_key" readonly rows="10"></textarea>-->
-            <p>{{selectedUser.public_key}}</p>
-        
-    </ng-template>
- 
 </p-dialog>

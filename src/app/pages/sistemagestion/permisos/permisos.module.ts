@@ -20,6 +20,9 @@ import {ImageModule} from 'primeng/image';
 import {ConfirmDialogModule} from 'primeng/confirmdialog'; 
 import { PermisoPreguntasComponent } from './permiso-preguntas/permiso-preguntas.component';
 import { TagModule } from 'primeng/tag';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { MenuModule } from 'primeng/menu';
+import { TooltipModule } from 'primeng/tooltip';
 @NgModule({
   declarations: [
     ListComponent,
@@ -45,7 +48,10 @@ import { TagModule } from 'primeng/tag';
     FileUploadModule,
     ImageModule,
     ConfirmDialogModule,
-    TagModule
+    TagModule,
+    ProgressBarModule,
+    MenuModule,
+    TooltipModule
 
   ]
 })

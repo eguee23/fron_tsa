@@ -1,71 +1,242 @@
+<div class="cg">
+    <header class="cg-header">
+        <div class="cg-icono"><i class="pi pi-chart-bar"></i></div>
+        <div class="flex-1">
+            <h4 class="cg-titulo">Indicadores de permisos de trabajo</h4>
+            <small class="cg-ayuda">Volumen, cumplimiento de firmas, peligros y hallazgos de seguridad en el periodo.</small>
+        </div>
+    </header>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card animated fadeInDown">
-            <div class="card-body">
-                <button type="button" class="btn btn-warning m-r-10 m-b-10" (click)="ngOnInit()" ><i class="mdi mdi-refresh"></i></button>
-                <h6 class="card-subtitle">
-                    Esquema organizacional de los permisos de trabajo, del dia de hoy, si desea consultar de tiempo atras use el calendario
-                    y escoja la fecha que desea.
-                </h6>
-                <div class="row">
-                    <div class="col-md-4">
-                        <span class="p-fluid"><p-calendar [(ngModel)]="value" [showIcon]="true" dateFormat="yy.mm.dd" [showButtonBar]="true" (onSelect)="search()"></p-calendar></span>
-                    </div>
+    <div class="filtros">
+        <p-selectButton [options]="presets" [ngModel]="preset" (ngModelChange)="cambiarPreset($event)" optionLabel="label" optionValue="value"></p-selectButton>
+        <p-calendar *ngIf="preset === 'personalizado'" [(ngModel)]="rango" selectionMode="range" [readonlyInput]="true"
+                    dateFormat="dd/mm/yy" [showIcon]="true" (onSelect)="rangoElegido()" [maxDate]="hoy" placeholder="Rango"></p-calendar>
+        <span class="cg-ayuda periodo" *ngIf="datos">
+            {{datos.desde | date:"d MMM y":'':'es'}} – {{datos.hasta | date:"d MMM y":'':'es'}} · {{datos.dias}} días
+        </span>
+        <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-refresh" [loading]="cargando" (click)="buscar()" aria-label="Actualizar" pTooltip="Actualizar"></button>
+    </div>
+
+    <div class="cg-card cg-vacio" *ngIf="error"><i class="pi pi-exclamation-circle"></i>{{error}}</div>
+    <div class="cg-card cg-vacio" *ngIf="cargando && !datos"><i class="pi pi-spin pi-spinner"></i>Calculando indicadores…</div>
+
+    <ng-container *ngIf="datos && !error">
+        <div class="cg-card cg-vacio" *ngIf="!datos.totales.permisos && !datos.totales.anulados">
+            <i class="pi pi-inbox"></i>No hay permisos de trabajo en este periodo.
+        </div>
+
+        <div [class.cargando]="cargando" *ngIf="datos.totales.permisos || datos.totales.anulados">
+            <!-- ============================================ KPIs -->
+            <div class="cg-kpis">
+                <div class="cg-kpi">
+                    <span>Permisos</span><b>{{num(datos.totales.permisos)}}</b>
+                    <small *ngIf="variacion as v" [ngClass]="v.clase">{{v.texto}}</small>
                 </div>
-                <hr>
-                <p-organizationChart [value]="data" selectionMode="single" [(selection)]="selectedNode" (onNodeSelect)="onNodeSelect($event)"
-                styleClass="company">
-                <ng-template let-node pTemplate="person">
-                    <div class="node-header">{{node.label}}</div>
-                    <div class="node-content">
-                        <img [src]="node.data.avatar" width="32" height="32">
-                        <div>{{node.data.name}}</div>
-                    </div>
-                </ng-template>
-                <ng-template let-node pTemplate="department">
-                    {{node.label}}
-                </ng-template>
-            </p-organizationChart>
+                <div class="cg-kpi">
+                    <span>Trabajadores</span><b>{{num(datos.totales.trabajadores)}}</b>
+                    <small>{{num(datos.totales.promedio_trabajadores)}} por permiso · {{datos.totales.creadores}} responsables</small>
+                </div>
+                <div class="cg-kpi" [class.aviso]="pctCompletos < 90">
+                    <span>Firmas completas</span><b>{{pctCompletos}}%</b>
+                    <small>{{num(datos.totales.completos)}} de {{num(datos.totales.permisos)}} permisos</small>
+                </div>
+                <div class="cg-kpi" [class.alerta]="firmasJefesPendientes > 0">
+                    <span>Firmas de jefes pendientes</span><b>{{num(firmasJefesPendientes)}}</b>
+                    <small>Trabajadores sin firmar: {{num(datos.firmas.trabajadores.pendientes)}}</small>
+                </div>
+                <div class="cg-kpi" [class.alerta]="elementosMalos > 0">
+                    <span>Elementos en mal estado</span><b>{{num(elementosMalos)}}</b>
+                    <small>de {{num(datos.inspeccion.revisados)}} inspeccionados</small>
+                </div>
+                <div class="cg-kpi" [class.aviso]="datos.aptitud.con_si > 0">
+                    <span>Aptitud con alerta</span><b>{{num(datos.aptitud.con_si)}}</b>
+                    <small>de {{num(datos.aptitud.evaluaciones)}} evaluaciones de salud</small>
+                </div>
             </div>
+
+            <!-- ============================================ Tendencia -->
+            <section class="cg-card bloque">
+                <div class="bloque-tit">
+                    <h5>Permisos por {{agrupadoSemana ? 'semana' : 'día'}}</h5>
+                    <small class="cg-ayuda" *ngIf="datos.totales.anulados">
+                        <i class="pi pi-ban"></i> {{datos.totales.anulados}} anulados no se incluyen
+                    </small>
+                </div>
+                <div class="grafica"><p-chart type="bar" [data]="chart" [options]="opciones" height="100%"></p-chart></div>
+            </section>
+
+            <div class="rejilla">
+                <!-- ============================================ Firmas -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-pencil"></i> Cumplimiento de firmas</h5>
+                    <div class="medidor">
+                        <div class="med-tit">
+                            <span>Trabajadores</span>
+                            <b>{{pct(datos.firmas.trabajadores.firmadas, datos.firmas.trabajadores.firmadas + datos.firmas.trabajadores.pendientes)}}%</b>
+                        </div>
+                        <div class="barra"><i [style.width.%]="pct(datos.firmas.trabajadores.firmadas, datos.firmas.trabajadores.firmadas + datos.firmas.trabajadores.pendientes)"></i></div>
+                        <small class="cg-ayuda">{{num(datos.firmas.trabajadores.firmadas)}} firmadas · {{num(datos.firmas.trabajadores.pendientes)}} pendientes</small>
+                    </div>
+                    <div class="medidor" *ngFor="let j of datos.firmas.jefes">
+                        <div class="med-tit">
+                            <span>{{j.nombre}}</span>
+                            <b>{{pct(j.firmadas, j.firmadas + j.pendientes)}}%</b>
+                        </div>
+                        <div class="barra"><i [style.width.%]="pct(j.firmadas, j.firmadas + j.pendientes)"></i></div>
+                        <small class="cg-ayuda">{{num(j.firmadas)}} firmadas ·
+                            <span [class.txt-alerta]="j.pendientes">{{num(j.pendientes)}} pendientes</span></small>
+                    </div>
+                    <p class="cg-ayuda" *ngIf="!datos.firmas.jefes.length">No hay firmas de jefes asignadas a los permisos del periodo.</p>
+                    <a class="enlace" routerLink="/dashboard/firmas/configuracion" *ngIf="firmasJefesPendientes">
+                        Revisar firmantes <i class="pi pi-arrow-right"></i>
+                    </a>
+                </section>
+
+                <!-- ============================================ Lugares -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-map-marker"></i> Lugar de trabajo</h5>
+                    <ul class="barras">
+                        <li *ngFor="let l of datos.lugares">
+                            <div class="b-tit"><span>{{l.lugar}}</span><b>{{num(l.permisos)}} <small>({{pct(l.permisos, datos.totales.permisos)}}%)</small></b></div>
+                            <div class="barra"><i [style.width.%]="(l.permisos / maxLugar) * 100"></i></div>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- ============================================ Peligros -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-exclamation-triangle"></i> Peligros más marcados</h5>
+                    <div class="nota" *ngIf="peligrosEnBloque">
+                        <i class="pi pi-info-circle"></i>
+                        <span>Cada permiso marca en promedio <b>{{num(datos.peligros.promedio_por_permiso)}} de {{datos.peligros.catalogo}}</b> peligros.
+                            Si se marcan casi todos siempre, la identificación pierde valor: conviene revisar que se elijan solo los de la tarea.</span>
+                    </div>
+                    <ul class="barras">
+                        <li *ngFor="let p of peligrosVisibles">
+                            <div class="b-tit">
+                                <span>{{p.nombre}} <small class="cg-ayuda" *ngIf="p.clasificacion">· {{p.clasificacion}}</small></span>
+                                <b>{{pct(p.permisos, datos.totales.permisos)}}%</b>
+                            </div>
+                            <div class="barra"><i [style.width.%]="pct(p.permisos, datos.totales.permisos)"></i></div>
+                        </li>
+                    </ul>
+                    <button *ngIf="datos.peligros.lista.length > 8" pButton type="button" class="p-button-text p-button-sm"
+                            [icon]="verTodosPeligros ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                            [label]="verTodosPeligros ? 'Ver menos' : 'Ver los ' + datos.peligros.lista.length"
+                            (click)="verTodosPeligros = !verTodosPeligros"></button>
+                </section>
+
+                <!-- ============================================ Salud e inspección -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-heart"></i> Aptitud e inspección de elementos</h5>
+                    <h6>Respuestas "Sí" en la evaluación de aptitud</h6>
+                    <ul class="lista-simple" *ngIf="datos.aptitud.respuestas.length; else sinAptitud">
+                        <li *ngFor="let r of datos.aptitud.respuestas">
+                            <span>{{r.pregunta}}</span><span class="cg-estado aviso"><i class="pi pi-exclamation-triangle"></i>{{r.si}}</span>
+                        </li>
+                    </ul>
+                    <ng-template #sinAptitud>
+                        <p class="ok-linea"><i class="pi pi-check-circle"></i> Ningún trabajador reportó condiciones de salud.</p>
+                    </ng-template>
+                    <p class="cg-ayuda" *ngIf="datos.aptitud.pendientes || datos.aptitud.sin_responder">
+                        {{datos.aptitud.pendientes}} evaluaciones pendientes de aprobación · {{datos.aptitud.sin_responder}} sin responder
+                    </p>
+
+                    <h6>Elementos en mal estado (EPP, EPCC, herramientas)</h6>
+                    <ul class="lista-simple" *ngIf="datos.inspeccion.malos.length; else sinMalos">
+                        <li *ngFor="let m of datos.inspeccion.malos">
+                            <span>{{m.nombre}} <small class="cg-ayuda">· {{m.tipo}}</small></span>
+                            <span class="cg-estado error"><i class="pi pi-times-circle"></i>{{m.malos}}</span>
+                        </li>
+                    </ul>
+                    <ng-template #sinMalos>
+                        <p class="ok-linea"><i class="pi pi-check-circle"></i> Todos los elementos inspeccionados en buen estado.</p>
+                    </ng-template>
+                </section>
+            </div>
+
+            <!-- ============================================ Personas -->
+            <div class="rejilla">
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-user-edit"></i> Quién crea más permisos</h5>
+                    <table class="tabla-mini">
+                        <tr *ngFor="let c of datos.personas.creadores; let i = index">
+                            <td class="pos">{{i + 1}}</td><td>{{c.user}}</td><td class="num">{{num(c.permisos)}}</td>
+                        </tr>
+                    </table>
+                </section>
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-users"></i> Trabajadores con más permisos</h5>
+                    <table class="tabla-mini">
+                        <tr *ngFor="let t of datos.personas.trabajadores; let i = index">
+                            <td class="pos">{{i + 1}}</td>
+                            <td>{{t.user}}</td>
+                            <td class="num">
+                                {{num(t.permisos)}}
+                                <span class="cg-estado error" *ngIf="t.sin_firma" [pTooltip]="t.sin_firma + ' sin firmar'"><i class="pi pi-pencil"></i>{{t.sin_firma}}</span>
+                            </td>
+                        </tr>
+                    </table>
+                </section>
+            </div>
+
+            <!-- ============================================ Listado -->
+            <section class="cg-card bloque">
+                <div class="bloque-tit">
+                    <h5><i class="pi pi-list"></i> Permisos del periodo</h5>
+                    <button pButton type="button" class="p-button-outlined p-button-sm" icon="pi pi-download" label="Exportar CSV" (click)="exportar()"></button>
+                </div>
+                <div class="lista-filtros">
+                    <p-selectButton [options]="filtrosLista" [(ngModel)]="filtroLista" optionValue="value">
+                        <ng-template let-o pTemplate="item">{{o.label}} <span class="conteo">{{conteoFiltro(o.value)}}</span></ng-template>
+                    </p-selectButton>
+                    <span class="p-input-icon-left cg-buscar">
+                        <i class="pi pi-search"></i>
+                        <input pInputText [(ngModel)]="buscarTexto" placeholder="Número, responsable o lugar" />
+                    </span>
+                </div>
+                <p class="cg-ayuda" *ngIf="datos.permisos_truncado">Se muestran los {{datos.permisos.length}} permisos más recientes; reduzca el rango para ver el resto.</p>
+
+                <p-table [value]="permisosFiltrados" [rowTrackBy]="porId" [paginator]="permisosFiltrados.length > 15" [rows]="15"
+                         styleClass="p-datatable-sm tabla-permisos" responsiveLayout="scroll" sortMode="single">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th pSortableColumn="id_permiso">Permiso <p-sortIcon field="id_permiso"></p-sortIcon></th>
+                            <th pSortableColumn="fecha">Fecha <p-sortIcon field="fecha"></p-sortIcon></th>
+                            <th>Lugar</th>
+                            <th pSortableColumn="creador">Responsable <p-sortIcon field="creador"></p-sortIcon></th>
+                            <th class="c">Trabajadores</th>
+                            <th class="c">Jefes</th>
+                            <th class="c nowrap" pSortableColumn="hallazgos">Hallazgos <p-sortIcon field="hallazgos"></p-sortIcon></th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="body" let-p>
+                        <tr [class.anulado]="p.estado === 0">
+                            <td class="nowrap"><b>{{p.numero}}</b></td>
+                            <td class="nowrap">{{p.fecha | date:'d MMM':'':'es'}} <small class="cg-ayuda">{{p.hora | slice:0:5}}</small></td>
+                            <td>{{p.lugar}}</td>
+                            <td>{{p.creador || '—'}}</td>
+                            <td class="c"><span [class.txt-alerta]="p.trabajadores_firmados < p.trabajadores">{{p.trabajadores_firmados}}/{{p.trabajadores}}</span></td>
+                            <td class="c"><span [class.txt-alerta]="p.jefes_firmados < p.jefes">{{p.jefes ? (p.jefes_firmados + '/' + p.jefes) : '—'}}</span></td>
+                            <td class="c">
+                                <span *ngIf="p.hallazgos" class="cg-estado error"><i class="pi pi-times-circle"></i>{{p.hallazgos}}</span>
+                                <span *ngIf="p.aptitud_si" class="cg-estado aviso" pTooltip="Respuestas 'Sí' en aptitud"><i class="pi pi-heart"></i>{{p.aptitud_si}}</span>
+                                <span *ngIf="!p.hallazgos && !p.aptitud_si" class="cg-ayuda">—</span>
+                            </td>
+                            <td><span class="cg-estado" [ngClass]="estadoPermiso(p).clase"><i class="pi" [ngClass]="estadoPermiso(p).icono"></i>{{estadoPermiso(p).texto}}</span></td>
+                            <td>
+                                <a pButton class="p-button-text p-button-sm p-button-rounded" icon="pi pi-file-pdf" pTooltip="Ver PDF"
+                                   [routerLink]="['/dashboard/generate-pdf', p.id_permiso, 'pdf']" [attr.aria-label]="'PDF del permiso ' + p.numero"></a>
+                            </td>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="emptymessage">
+                        <tr><td colspan="9" class="cg-vacio">Ningún permiso coincide con el filtro.</td></tr>
+                    </ng-template>
+                </p-table>
+            </section>
         </div>
-    </div>
+    </ng-container>
 </div>
-
-
-
-<!--Lista de vehiculos -->
-<div class="row"> 
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h6 class="card-subtitle">Lista de vehiculos usados por permisos de trabajo</h6>
-            </div>
-        </div>
-    </div>
-</div>
-<!--<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h6 class="card-subtitle">Los gráficos de áreas polares son similares a los gráficos circulares, pero cada segmento tiene el mismo ángulo: el radio del segmento difiere según el valor</h6>
-                <form action="">
-                    <div class="field">
-                        <label for="">Fecha</label>
-                        <p-calendar   [showIcon]="true" dateFormat="yy.mm.dd" [showButtonBar]="true"  ></p-calendar>
-                    </div>
-                    <div class="field">
-
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-
-            </div>
-        </div>
-    </div>
-</div>-->

@@ -1,67 +1,125 @@
-<div class="row" *ngIf="display">
+<p-toast position="top-center"></p-toast>
+
+<div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
-                <h4 class="card-subtitle">Condición Actual</h4>
-                 
-                    <!--<div class="col-md-12">
-                        <div class="d-flex justify-content-around">
-                            <span>
-                                {{item.nombre}}
-                            </span>
-                             
-                                <button pButton type="button" class="p-button-rounded p-button-sm"  icon="pi pi-ban" > </button>
-                                <button pButton type="button" class="p-button-rounded p-button-sm"  icon="pi pi-check-circle" ></button>
-                             
-                        </div>
-                                
-                            
-                                    <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-danger':item.inspeccion === 'Malo'}" icon="pi pi-ban" (click)="buenoMalo(item,'Malo' , 'epp')"> </button>
-                                                    <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-success':item.inspeccion === 'Bueno'}" icon="pi pi-check-circle" (click)="buenoMalo(item,'Bueno' , 'epp')"></button>
-                                 
-                             
-                    </div>-->
-                    <p-table #dtPreguntsd 
-                    [value]="listPreguntas"   
-                    responsiveLayout="stack">
-                    <ng-template pTemplate="header">
-                        <tr>
-                            <th>Pregunta</th>
-                            <th>Respuesta</th>
-                        </tr>
-                    </ng-template>
-                    <ng-template pTemplate="body" let-pregunta> 
-                        <tr>
-                            <td>{{pregunta.nombre}}</td>
-                            <td><button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-success':pregunta.respuesta === 'No'}" icon="pi pi-ban" label="No" (click)="respuesta(pregunta , 'No')"> </button>
-                                <button pButton type="button" class="p-button-rounded p-button-sm" [ngClass]="{'p-button-danger':pregunta.respuesta === 'Si'}" icon="pi pi-check-circle" label="Si" (click)="respuesta(pregunta , 'Si')" ></button></td>
-                        </tr>
-                    </ng-template>
-                    </p-table>
-                   
-                <div class="row mt-2">
-                    <div class="col-md-12 d-flex justify-content-end">
-                        <button pButton type="button" label="Continuar" (click)="next()" ></button>
+
+                <!-- Encabezado -->
+                <header class="cond-header">
+                    <div>
+                        <h4 class="card-title mb-1">Condición actual</h4>
+                        <span class="cond-sub" *ngIf="permiso">
+                            Permiso <b>{{permiso.prefijo}}-{{permiso.indicativo}}</b>
+                            <ng-container *ngIf="permiso.lugar_de_trabajo"> · {{permiso.lugar_de_trabajo}}</ng-container>
+                        </span>
+                    </div>
+                    <button pButton type="button" icon="pi pi-arrow-left" label="Volver"
+                            class="p-button-text p-button-secondary p-button-sm" (click)="volver()"></button>
+                </header>
+
+                <!-- Cargando: esqueleto (la pantalla ya muestra la estructura final) -->
+                <ng-container *ngIf="vista === 'cargando'">
+                    <div class="sk sk-bar"></div>
+                    <div class="preg-item skeleton" *ngFor="let s of [1,2,3,4,5]">
+                        <div class="sk sk-text"></div>
+                        <div class="sk sk-btns"></div>
+                    </div>
+                </ng-container>
+
+                <!-- Error de carga -->
+                <div class="estado-box estado-error" *ngIf="vista === 'error'">
+                    <i class="pi pi-wifi"></i>
+                    <div>
+                        <h5>No se pudieron cargar las preguntas</h5>
+                        <p>Revise la conexión e intente de nuevo.</p>
+                        <button pButton type="button" icon="pi pi-refresh" label="Reintentar" (click)="cargar()"></button>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row" *ngIf="!display">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-subtitle">Validación de preguntas</h4>
-                <p-messages severity="info">
-                    <ng-template pTemplate> 
-                        <div class="ml-2">Las preguntas anteriormente contestadas deben ser validadas por el profesional de seguidad
-                            y salud en el trabajo
+
+                <!-- Formulario -->
+                <ng-container *ngIf="vista === 'formulario'">
+
+                    <p class="cond-intro">
+                        Antes de iniciar, responda con sinceridad. Una respuesta <b>“Sí”</b> enviará el permiso
+                        a validación del profesional de Seguridad y Salud en el Trabajo.
+                    </p>
+
+                    <div class="progreso">
+                        <div class="progreso-info">
+                            <span>{{respondidas}} de {{preguntas.length}} respondidas</span>
+                            <span class="badge-alerta" *ngIf="conAnomalias">
+                                <i class="pi pi-exclamation-triangle"></i> {{conAnomalias}} con “Sí”
+                            </span>
                         </div>
-                    </ng-template>
-                </p-messages>
+                        <p-progressBar [value]="progreso" [showValue]="false" styleClass="progreso-bar"></p-progressBar>
+                    </div>
+
+                    <div class="estado-box estado-info" *ngIf="!preguntas.length">
+                        <i class="pi pi-info-circle"></i>
+                        <div>No hay preguntas configuradas. Puede continuar.</div>
+                    </div>
+
+                    <ol class="preg-lista">
+                        <li *ngFor="let p of preguntas; let i = index; trackBy: trackById"
+                            [id]="'preg-' + p.id_empleado_aptitud"
+                            class="preg-item"
+                            [class.resp-si]="p.respuesta === 'Si'"
+                            [class.resp-no]="p.respuesta === 'No'"
+                            [class.faltante]="intentoEnviar && !p.respuesta">
+
+                            <span class="preg-num">{{i + 1}}</span>
+                            <span class="preg-texto">{{p.nombre}}</span>
+
+                            <div class="preg-opciones" role="radiogroup" [attr.aria-label]="p.nombre">
+                                <button type="button" class="opcion opcion-no" role="radio"
+                                        [attr.aria-checked]="p.respuesta === 'No'"
+                                        [class.activa]="p.respuesta === 'No'"
+                                        [disabled]="enviando"
+                                        (click)="responder(p, 'No')">
+                                    <i class="pi pi-check"></i> No
+                                </button>
+                                <button type="button" class="opcion opcion-si" role="radio"
+                                        [attr.aria-checked]="p.respuesta === 'Si'"
+                                        [class.activa]="p.respuesta === 'Si'"
+                                        [disabled]="enviando"
+                                        (click)="responder(p, 'Si')">
+                                    <i class="pi pi-exclamation-triangle"></i> Sí
+                                </button>
+                            </div>
+                        </li>
+                    </ol>
+
+                    <footer class="cond-footer">
+                        <span class="nota" *ngIf="conAnomalias">
+                            <i class="pi pi-info-circle"></i>
+                            Al continuar, el permiso quedará en espera de validación de SST.
+                        </span>
+                        <span class="nota" *ngIf="!conAnomalias">
+                            <i class="pi pi-save"></i> Sus respuestas se guardan en este equipo hasta que las envíe.
+                        </span>
+                        <button pButton type="button" icon="pi pi-send" iconPos="right"
+                                [label]="enviando ? 'Enviando…' : 'Enviar y continuar'"
+                                [loading]="enviando" [disabled]="enviando"
+                                (click)="continuar()"></button>
+                    </footer>
+                </ng-container>
+
+                <!-- En validación por SST -->
+                <div class="estado-box estado-pendiente" *ngIf="vista === 'pendiente'">
+                    <i class="pi pi-clock"></i>
+                    <div>
+                        <h5>Respuestas en validación</h5>
+                        <p>
+                            Sus respuestas indican una condición a revisar. El profesional de Seguridad y Salud
+                            en el Trabajo debe validarlas antes de continuar con el permiso.
+                        </p>
+                        <button pButton type="button" icon="pi pi-refresh" label="Consultar de nuevo"
+                                class="p-button-outlined" (click)="cargar()"></button>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
 </div>
-<p-toast></p-toast>

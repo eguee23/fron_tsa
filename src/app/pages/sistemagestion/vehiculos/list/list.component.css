@@ -1,0 +1,24 @@
+.toolbar { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.toolbar .cg-buscar { flex: 1; min-width: 220px; max-width: 360px; }
+.switch { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .88rem; color: #4b5563; cursor: pointer; }
+.flex-1 { flex: 1; }
+.d-block { display: block; }
+
+.veh { display: flex; align-items: center; gap: .75rem; }
+.veh-icono { width: 2.4rem; height: 2.4rem; border-radius: 10px; flex-shrink: 0; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 1.3rem; background: #f3e8f5; color: #7a2b86; }
+.veh-icono.moto { background: #e0f6f9; color: #0b8fa3; }
+.placa { display: inline-block; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .06em;
+    padding: .05rem .45rem; border: 1.5px solid #1f2430; border-radius: 4px; background: #fde68a; color: #1f2430; font-size: .9rem; }
+.veh small { display: block; margin-top: .2rem; }
+
+.col-acc { width: 1%; white-space: nowrap; text-align: right; }
+
+:host ::ng-deep .cg-tabs .p-tabview-nav { background: transparent; border-color: #e5e7eb; }
+:host ::ng-deep .cg-tabs .p-tabview-nav li .p-tabview-nav-link { background: transparent; color: #6b7280; font-weight: 600; }
+:host ::ng-deep .cg-tabs .p-tabview-nav li.p-highlight .p-tabview-nav-link { color: #0b8fa3; border-color: #0b8fa3; }
+:host ::ng-deep .cg-tabs .p-tabview-panels { background: transparent; padding: 1.25rem 0 0; }
+.nowrap { white-space: nowrap; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:host ::ng-deep .tabla .p-datatable-tbody > tr > td { padding: .55rem .6rem; font-size: .9rem; }
+:host ::ng-deep .tabla .p-datatable-thead > tr > th { font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; color: #6b7280; background: #f8fafc; }

@@ -26,6 +26,23 @@ export class PermisoVehiculoService {
   }
   
 
+  /** Todo lo de la pantalla de inspección en una llamada */
+  panel(permiso_id:number)
+  {
+    return this.http.post<any>(`${url_base}seguridad/permisosVehiculos/panel` , { permiso_id });
+  }
+
+  /** Guarda todos los cambios de inspección de un vehículo juntos */
+  guardarInspeccion(permiso_vehiculo_id:number , items:{id:number , inspeccion:string|null}[])
+  {
+    return this.http.post<any>(`${url_base}seguridad/permisosVehiculos/inspeccion/guardar` , { permiso_vehiculo_id , items });
+  }
+
+  eliminar(permiso_vehiculo_id:number)
+  {
+    return this.http.delete<any>(`${url_base}seguridad/permisosVehiculos/delete/${permiso_vehiculo_id}`);
+  }
+
   getListEmpleadoActivePermiso(idPermiso:any)
   {
     return this.http.get(`${url_base}seguridad/permisosEmpleados/active/${idPermiso}`);

@@ -42,6 +42,15 @@ import { GeolocalizarComponent } from './contratos/geolocalizar/geolocalizar.com
 import { MessageModule } from 'primeng/message';
 import {CardModule} from 'primeng/card'; 
 import { ToastModule } from 'primeng/toast'; 
+import { DialogModule } from 'primeng/dialog';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
+registerLocaleData(localeEs, 'es');
+import { InputTextModule } from 'primeng/inputtext';
+import { InputTextareaModule } from 'primeng/inputtextarea';
+import { DropdownModule } from 'primeng/dropdown';
+import { TooltipModule } from 'primeng/tooltip';
+import { InputSwitchModule } from 'primeng/inputswitch';
 
 @NgModule({
   declarations: [
@@ -100,7 +109,13 @@ import { ToastModule } from 'primeng/toast';
     FieldsetModule, 
     MessageModule, 
     CardModule,
-    ToastModule
+    ToastModule,
+    DialogModule,
+    InputTextModule,
+    InputTextareaModule,
+    DropdownModule,
+    TooltipModule,
+    InputSwitchModule
   ]
 })
 export class PagesModule { }

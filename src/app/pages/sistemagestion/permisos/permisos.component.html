@@ -1,109 +1,72 @@
- 
-                <div class="btn-group m-b-10 m-r-10" role="group" aria-label="Button group with nested dropdown">
-                <button type="button" class="btn btn-primary font-18" routerLink="/dashboard/permisoTrabajo"><i class="mdi mdi-arrow-left-bold"></i></button>
-                
-                </div> 
- 
-
 <div class="row">
-    <div class="col-md-4">
-        <span class="p-fluid">
-            <p-message severity="info" text="{{permisosActivos.prefijo}} | {{permisosActivos.indicativo}}"></p-message>
-        
-         
-        </span>
-        
-    </div>
-    <div class="col-md-4">
-        <span class="p-fluid"><p-message severity="success" text="{{permisosActivos.lugar_de_trabajo}}"></p-message> </span> 
-    </div>
-    <div class="col-md-4">
-        <span class="p-fluid">
-            <p-message severity="warn" text="{{permisosActivos.fecha_inicio}} | {{permisosActivos.hora_inicio}}"></p-message> 
-        </span>
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+
+                <!-- Encabezado del permiso -->
+                <header class="pt-header">
+                    <button type="button" class="pt-volver" routerLink="/dashboard/permisoTrabajo" aria-label="Volver a permisos">
+                        <i class="pi pi-arrow-left"></i>
+                    </button>
+
+                    <div class="pt-titulo">
+                        <span class="pt-etiqueta">Permiso de trabajo</span>
+                        <h4 class="pt-numero">{{permisosActivos.prefijo}}-{{permisosActivos.indicativo}}</h4>
+                    </div>
+
+                    <div class="pt-badges">
+                        <span class="badge-rol" *ngIf="esCreador"><i class="pi pi-user-edit"></i> Creador</span>
+                        <span class="badge-rol" *ngIf="!esCreador"><i class="pi pi-users"></i> Integrante</span>
+                        <span class="badge-estado" [ngClass]="'estado-' + estado.clase">{{estado.label}}</span>
+                    </div>
+                </header>
+
+                <!-- Datos principales -->
+                <dl class="pt-datos">
+                    <div class="dato">
+                        <i class="pi pi-map-marker"></i>
+                        <div>
+                            <dt>Lugar de trabajo</dt>
+                            <dd>{{permisosActivos.lugar_de_trabajo || '—'}}</dd>
+                        </div>
+                    </div>
+                    <div class="dato">
+                        <i class="pi pi-calendar"></i>
+                        <div>
+                            <dt>Fecha de inicio</dt>
+                            <dd>{{formatoFecha(permisosActivos.fecha_inicio) || '—'}}</dd>
+                        </div>
+                    </div>
+                    <div class="dato">
+                        <i class="pi pi-clock"></i>
+                        <div>
+                            <dt>Hora de inicio</dt>
+                            <dd>{{formatoHora(permisosActivos.hora_inicio) || '—'}}</dd>
+                        </div>
+                    </div>
+                </dl>
+
+                <!-- Pasos del permiso -->
+                <h5 class="pt-seccion">
+                    {{esCreador ? 'Complete los pasos del permiso' : 'Sus pasos en este permiso'}}
+                </h5>
+
+                <div class="pt-pasos">
+                    <button type="button" class="paso" *ngFor="let item of items; let i = index" (click)="handleClick(item)">
+                        <span class="paso-num">{{i + 1}}</span>
+                        <span class="paso-icono"><img [src]="item.url" alt=""></span>
+                        <span class="paso-texto">
+                            <span class="paso-titulo">{{item.label}}</span>
+                            <span class="paso-desc">{{item.descripcion}}</span>
+                        </span>
+                        <i class="pi pi-chevron-right paso-flecha"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
     </div>
 </div>
-
-<!--link's-->
-            <div class="row">
-                  <!--  <div class="col" *ngFor="let item of items">
-                      <p-card>
-                          <span class="p-fluid">
-                              <button pButton type="button" label="{{item.label}}" icon="{{item.icon}}" class="p-button-lg" ng-class="{'disabled':true}" (click)="handleClick(item)"></button>
-                          </span>
-                      </p-card>
-                      
-                    </div> -->
-                      <!--  <div class="col-lg-4 col-md-6 col-xlg-2 col-xs-12" *ngFor="let item of items">
-                            <div class="ribbon-wrapper card">
-                                <div class="ribbon ribbon-warning">{{item.label}}</div>
-                             <p class="ribbon-content center">
-                                
-                            </p> 
-                               <span class="p-fluid">
-                                    <button pButton pRipple icon="{{item.icon}}" class="p-button-lg p-button-success"  >
-                                            
-                                    </button>
-                                </span>  
-                            </div>
-                        </div> -->
-                        <div class="col" *ngFor="let item of items">
-                            
-                                
-                                <span class="p-fluid">
-                                    <button class="p-button-text p-button-text" (click)="handleClick(item)" label="{{item.label}}" pButton pRipple type="button"><img [src]="item.url" alt=""  ></button>
-                                </span>
-                               
-                            
-                        </div>
-                     <!-- <p-card  *ngFor="let item of items">
-                            <a class="btn"><img [src]="item.url" alt="" width="64px" height="64px"></a>
-                        </p-card>-->
-                        
-              </div>
-                <!--end Link's-->
-                 <!-- tab--> 
-                  
-                         <!--table permisos creados-->
-                        <!-- <p-button icon="pi pi-plus-circle" (click)="addPermiso()" [hidden]="!sinPermisos" ></p-button> -->
-                         <!--<p-fieldset *ngFor="let item of permisosActivos" legend="Permiso {{item.prefijo}}-{{item.indicativo}} / creado: {{item.fecha_inicio}}" [toggleable]="true"   >-->
-                        <!--    <div class="card" *ngFor="let item of permisosActivos">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <span class="p-fluid">
-                                            <p-message severity="info" text="{{item.prefijo}} | {{item.indicativo}}"></p-message>
-                                        
-                                         
-                                        </span>
-                                        
-                                    </div>
-                                    <div class="col-md-4">
-                                        <span class="p-fluid"><p-message severity="success" text="{{item.lugar_de_trabajo}}"></p-message> </span> 
-                                    </div>
-                                    <div class="col-md-4">
-                                        <span class="p-fluid">
-                                            <p-message severity="warn" text="{{item.fecha_inicio}} | {{item.hora_inicio}}"></p-message> 
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                      <div class="col" *ngFor="let item of items">
-                                        <p-card>
-                                            <span class="p-fluid">
-                                                <button pButton type="button" label="{{item.label}}" icon="{{item.icon}}" class="p-button-lg" ng-class="{'disabled':true}" (click)="handleClick(item)"></button>
-                                            </span>
-                                        </p-card>
-                                      </div>
-                                </div>
-                                
-                            </div> -->
-                             
-                         
-
-
-
 
 <!--Modal de carga-->
-<div class="fondo-modal animated fadeIn fast" [class.oculto] = "!cargando">
-
-</div>
+<div class="fondo-modal animated fadeIn fast" [class.oculto]="!cargando"></div>

@@ -1,119 +1,109 @@
+<p-toast></p-toast>
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            
-             <!--inicio-->
-                <div class="">
-                    <div class="row">
-                        
-                        <div class="col-lg-3">
-                            <div class="card-body">
-                                <h4 class="card-title m-t-10">Generalidades</h4>
-                                <p-progressBar mode="indeterminate" [style]="{'height': '6px'}" *ngIf="loading" ></p-progressBar>
-                                <div class="row">
-                                    <div class="col-md-12">
-                                        <div id="calendar-events">
-                                            <div class="calendar-events ui-draggable ui-draggable-handle"     style="position: relative;"   *ngFor="let item of listTipoGeneralidades" (click)="findByTipo(item)" >
-                                                <i class="fa fa-circle text-info"></i>{{item.tipo}}  
-                                            </div>
-                                        </div>
-                                        <!--butoon-->
-                                        <button   class="btn m-t-10 btn-info btn-block waves-effect waves-light" (click)="openModalGeneralidades()"><i class="ti-plus"></i> Generalidad</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-lg-9"> 
-                            <div class="row animated fadeIn fast" *ngIf="cargadoReporte">
-                                <div class="col-md-12">
-                                    <!--tabla-->
-                                    <div class="card">
-                                        <div class="card-body">
-                                            <h5>Generalidades</h5>
-                                            
-                                            <p-table [value]="listGeneralidadesByTipo" [paginator]="true" [rows]="10" [showCurrentPageReport]="true" responsiveLayout="scroll"
-                                            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries" [rowsPerPageOptions]="[10,25,50]">
-                                            <ng-template pTemplate="header">
-                                                <tr>
-                                                    <th>ID</th>
-                                                    <th>Nombre</th>
-                                                    <th>Tipo</th>
-                                                    <th>Item</th>
-                                                    <th></th>
-                                                </tr>
-                                            </ng-template>
-                                            <ng-template pTemplate="body" let-item>
-                                                <tr>
-                                                    <td>{{item.id_generalidades}}</td>
-                                                    <td>{{item.nombre}}</td>
-                                                    <td>{{item.tipo}}</td>
-                                                    <td>{{item.item}}</td>
-                                                    <td> </td>
-                                                </tr>
-                                            </ng-template>
-                                            
-                                        </p-table>
-                                        </div>
-                                    </div>
-                                    <!--fin tabla-->
-                                </div>
-                            </div>
-                        </div>
+<div class="cg">
+    <div class="cg-header">
+        <span class="cg-icono"><i class="pi pi-list"></i></span>
+        <div class="cg-titulo">
+            <h4>Generalidades</h4>
+            <span>Listas de verificación del permiso de trabajo y de la inspección de vehículos</span>
+        </div>
+    </div>
+
+    <div class="cg-layout">
+        <aside class="cg-card">
+            <ul class="cg-nav">
+                <li *ngFor="let t of tipos">
+                    <button type="button" [class.activo]="seleccion === t.tipo" (click)="seleccion = t.tipo; filtro = ''">
+                        <i [class]="icono(t.tipo)"></i>
+                        <span class="cg-nav-texto">{{t.tipo === 'MOTOCICLETA' ? 'Motocicleta' : t.tipo === 'CAMIONETA' ? 'Camioneta' : t.tipo}}
+                            <small>{{t.descripcion}}</small></span>
+                        <span class="cg-contador" [pTooltip]="t.activas + ' activas de ' + t.total">{{t.activas}}</span>
+                    </button>
+                </li>
+            </ul>
+        </aside>
+
+        <section>
+            <div class="cg-card cg-vacio" *ngIf="cargando"><i class="pi pi-spin pi-spinner"></i>Cargando…</div>
+
+            <ng-container *ngIf="!cargando && actual as t">
+                <div class="cg-card intro">
+                    <i [class]="icono(t.tipo)"></i>
+                    <div>
+                        <strong>{{t.descripcion}}</strong>
+                        <p class="cg-ayuda">{{ayuda(t.tipo)}}</p>
                     </div>
+                    <span class="cifras"><b>{{t.activas}}</b> activas · {{t.total - t.activas}} inactivas</span>
                 </div>
-             <!--fin-->
-                
-            
-        </div>
-    </div>
-</div> 
-<div class="fondo-modal animated fadeIn fast"
-[class.oculto] = "modalFormGeneralidades">
-<div class="modal fade show" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel1" style="display: block;">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title" id="exampleModalLabel1"> <strong>Nueva</strong> Generalidad</h4>
-                <button type="button" class="close" (click)="cerrarModalGeneralidades()" aria-label="Close"><span aria-hidden="true">×</span></button>
-            </div>
-            <form [formGroup]="formGeneralidad" (submit)="save()">
-                <div class="modal-body">
-                   
-                        <div class="form-group">
-                            <label for="recipient-name" class="control-label">Nombre</label>
-                            <input type="text" class="form-control" id="recipient-name1" formControlName="nombre">
-                        </div>
-                        <div class="form-group">
-                            <label for="recipient-item" class="control-label">Item</label>
-                            <input type="text" class="form-control" id="recipient-item" formControlName="item">
-                        </div>
-                        <div class="form-group">
-                            <label for="form-clasificacion" class="control-label">Clasificación</label>
-                            <select class="form-control custom-select"  formControlName="tipo">
-                                <option value="EPP">EPP</option>
-                                <option value="EPCC">EPCC</option>
-                                <option value="Condición Actual">Condición Actual</option>
-                                <option value="Herramientas">Herramientas</option>
-                                <option value="MOTOCICLETA">Motocicleta</option>
-                                <option value="CAMIONETA">Camioneta</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="form-empresa" class="control-label">Empresa</label>
-                            <select class="form-control custom-select" formControlName="id_empresa">
-                                <option *ngFor="let item of listEmpresa" value="{{item.id_empresa}}">{{item.razon_social}}</option>
-                            </select>
-                        </div>
-                         
-                
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-default" (click)="cerrarModalGeneralidades()">Cancelar</button>
-                    <button type="submit" class="btn btn-primary" [disabled]="!formGeneralidad.valid" >Guardar</button>
-                </div></form>
 
-        </div>
+                <div class="toolbar">
+                    <span class="cg-buscar">
+                        <i class="pi pi-search"></i>
+                        <input pInputText type="text" [(ngModel)]="filtro" placeholder="Buscar en {{t.tipo | lowercase}}" />
+                    </span>
+                    <label class="ver-inactivas" *ngIf="inactivasOcultas > 0">
+                        <p-inputSwitch [(ngModel)]="verInactivas"></p-inputSwitch> Ver inactivas ({{inactivasOcultas}})
+                    </label>
+                    <span class="flex-1"></span>
+                    <button *ngIf="puedeEditar" pButton type="button" icon="pi pi-plus"
+                            [label]="esCondicion ? 'Nueva pregunta' : 'Agregar'" (click)="nueva()"></button>
+                </div>
+
+                <div class="cg-card cg-vacio" *ngIf="grupos.length === 0">
+                    <i class="pi pi-inbox"></i>
+                    {{ filtro ? 'Nada coincide con "' + filtro + '".' : 'Esta lista está vacía.' }}
+                </div>
+
+                <div class="cg-card grupo" *ngFor="let g of grupos; trackBy: porGrupo">
+                    <div class="grupo-cab" *ngIf="!esCondicion">
+                        <span><i class="pi pi-folder"></i> {{g.item}}</span>
+                        <small class="cg-ayuda">{{g.lista.length}}</small>
+                        <span class="flex-1"></span>
+                        <button *ngIf="puedeEditar" pButton type="button" class="p-button-text p-button-sm" icon="pi pi-plus"
+                                label="Agregar aquí" (click)="nueva(g.item)"></button>
+                    </div>
+                    <ul class="lista">
+                        <li *ngFor="let x of g.lista; trackBy: porItem" [class.inactivo]="!x.activo">
+                            <i class="pi" [ngClass]="esCondicion ? 'pi-question-circle' : 'pi-check-square'"></i>
+                            <span class="flex-1">{{x.nombre}}</span>
+                            <span class="cg-estado neutro" *ngIf="!x.activo"><i class="pi pi-eye-slash"></i> Inactiva</span>
+                            <ng-container *ngIf="puedeEditar">
+                                <button pButton type="button" class="p-button-text p-button-sm p-button-secondary" icon="pi pi-pencil"
+                                        (click)="editar(x)" pTooltip="Editar" aria-label="Editar"></button>
+                                <button pButton type="button" class="p-button-text p-button-sm p-button-secondary"
+                                        [icon]="x.activo ? 'pi pi-eye-slash' : 'pi pi-eye'" (click)="cambiarEstado(x)"
+                                        [pTooltip]="x.activo ? 'Desactivar' : 'Activar'" [attr.aria-label]="x.activo ? 'Desactivar' : 'Activar'"></button>
+                            </ng-container>
+                        </li>
+                    </ul>
+                </div>
+            </ng-container>
+        </section>
     </div>
 </div>
-</div>
+
+<p-dialog [header]="(editando ? 'Editar' : 'Agregar') + ' · ' + (actual?.descripcion || '')" [(visible)]="dialogo" [modal]="true"
+          [style]="{width: '480px'}" [breakpoints]="{'640px': '95vw'}">
+    <form class="cg-form" (ngSubmit)="guardar()" id="formGen">
+        <div class="campo">
+            <label for="gen-nombre">{{ esCondicion ? 'Pregunta' : 'Nombre' }}</label>
+            <input id="gen-nombre" pInputText name="nombre" [(ngModel)]="form.nombre" maxlength="75"
+                   [placeholder]="esCondicion ? '¿Presenta…?' : 'p. ej. Casco dieléctrico'" />
+            <small class="cg-ayuda">{{form.nombre.length}}/75</small>
+        </div>
+        <div class="campo" *ngIf="!esCondicion">
+            <label for="gen-item">{{ grupoObligatorio ? 'Sección de la inspección' : 'Grupo (opcional)' }}</label>
+            <input id="gen-item" pInputText name="item" [(ngModel)]="form.item" maxlength="45" list="gen-items"
+                   [placeholder]="grupoObligatorio ? 'p. ej. Luces' : 'Sin grupo'" />
+            <datalist id="gen-items"><option *ngFor="let i of actual?.items" [value]="i"></option></datalist>
+            <small class="cg-ayuda">Escriba uno nuevo o elija uno existente.</small>
+        </div>
+        <p class="cg-ayuda" *ngIf="editando">
+            <i class="pi pi-info-circle"></i> El cambio de nombre también se verá en los permisos ya diligenciados.
+        </p>
+    </form>
+    <ng-template pTemplate="footer">
+        <button pButton type="button" class="p-button-text" label="Cancelar" (click)="dialogo = false"></button>
+        <button pButton type="submit" form="formGen" icon="pi pi-check" label="Guardar" [disabled]="!formValido" [loading]="guardando"></button>
+    </ng-template>
+</p-dialog>

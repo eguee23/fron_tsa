@@ -1,185 +1,135 @@
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title"><i class="mdi mdi-format-list-bulleted-type"></i>Motos y Carros</h4>
-                <h6 class="card-subtitile">Registrados por la empresa y asociados a un empleado</h6>
-                <div>
+<p-toast></p-toast>
 
-                   
-                      <p-toolbar>
-                        <div class="p-toolbar-group-left">
-                          <button pButton label="Listar Vehiculos" class="p-button-help mr-2  mb-2" icon="pi pi-list" (click)="get_vehiculos()" ></button>
-
-                          <button pButton label="Reporte por vehiculos" class="p-button-success mr-2 mb-2" icon="pi pi-chart-bar" (click)="show_reporte()" ></button>
-                          
-                          <button pButton label="Reporte pero permisos" class="p-button-warning mb-2" icon="pi pi-chart-pie" (click)="show_reporte_permiso()" ></button>
-                          
-                          
-                        </div>
-                        
-                        <div class="p-toolbar-group-right">
-                          <p-button
-                          class="float-right jh-create-entity create-contacto"
-                          [routerLink]="['/dashboard/vehiculo/new']"
-                          icon="pi pi-plus"
-                          iconPos="left"
-                        >
-                        </p-button>
-                        </div>
-                    </p-toolbar>
-                      <br />
-                      
-                </div>
-
-            </div>
+<div class="cg">
+    <div class="cg-header">
+        <span class="cg-icono"><i class="mdi mdi-car"></i></span>
+        <div class="cg-titulo">
+            <h4>Vehículos</h4>
+            <span>Flota de la empresa, documentos, uso y kilometraje</span>
+        </div>
+        <div class="cg-acciones">
+            <button pButton type="button" icon="pi pi-plus" label="Nuevo vehículo" [routerLink]="['/dashboard/vehiculo/new']"></button>
         </div>
     </div>
-</div>
 
+    <p-tabView [(activeIndex)]="tab" styleClass="cg-tabs">
 
+        <!-- =============================================== FLOTA -->
+        <p-tabPanel header="Flota" leftIcon="pi pi-th-large">
+            <div class="cg-kpis">
+                <div class="cg-kpi"><span>Vehículos</span><b>{{total}}</b><small>{{contarTipo('MOTOCICLETA')}} motos · {{contarTipo('CAMIONETA')}} camionetas</small></div>
+                <div class="cg-kpi" [class.alerta]="contarDoc('vencido') > 0">
+                    <span>Documentos vencidos</span><b>{{contarDoc('vencido')}}</b><small>SOAT y tecnomecánica</small>
+                </div>
+                <div class="cg-kpi" [class.aviso]="contarDoc('por_vencer') > 0">
+                    <span>Vencen en 30 días</span><b>{{contarDoc('por_vencer')}}</b><small>Renovar pronto</small>
+                </div>
+                <div class="cg-kpi" [class.aviso]="sinDocumentos > 0">
+                    <span>Sin SOAT o tecnomecánica</span><b>{{sinDocumentos}}</b><small>Vehículos sin documento cargado</small>
+                </div>
+                <div class="cg-kpi"><span>Sin uso en 30 días</span><b>{{sinUso30}}</b><small>De {{total}} vehículos</small></div>
+            </div>
 
+            <div class="toolbar">
+                <span class="cg-buscar">
+                    <i class="pi pi-search"></i>
+                    <input pInputText type="text" [(ngModel)]="filtro" placeholder="Placa, marca, responsable…" />
+                </span>
+                <p-selectButton [options]="opcionesTipo" [(ngModel)]="filtroTipo" optionLabel="label" optionValue="value"></p-selectButton>
+                <label class="switch">
+                    <p-inputSwitch [(ngModel)]="soloAlertas"></p-inputSwitch> Solo con alertas
+                </label>
+                <span class="flex-1"></span>
+                <button pButton type="button" class="p-button-outlined" icon="pi pi-download" label="Exportar"
+                        [disabled]="!filtrados.length" (click)="exportar()"></button>
+            </div>
 
-<div class="row animated fadeInDown" *ngIf="card.list">
-    <div class="col-md-12">
-      <div class="card">
-         <div class="card-body">
-          <p-table
-                        
-                        #listVehiculos
-                        [value]="listVehiculo"
-                        [paginator] = "true"
-                        [loading]="loading"
-                        [rows]      =   "10"
-                        [showCurrentPageReport] = "true"
-                        currentPageReportTemplate ="Mostrando {first} de {last} de {totalRecords} resultados"
-                        [rowsPerPageOptions]="[10,25,50]"
-                      >
-                      <ng-template pTemplate="caption">
-                        <div class="flex align-items-center justify-content-between">
-                          <button pButton label="Limpiar Filtros" class="p-button-outlined mb-2" icon="pi pi-filter-slash" (click)="clear(listVehiculos)" ></button>
-                         
-                        </div>
+            <div class="cg-card">
+                <p-table [value]="filtrados" [loading]="cargando" [paginator]="filtrados.length > 15" [rows]="15"
+                         responsiveLayout="scroll" styleClass="p-datatable-sm tabla" sortField="vehiculo_placa">
+                    <ng-template pTemplate="header">
+                        <tr>
+                            <th pSortableColumn="vehiculo_placa">Vehículo <p-sortIcon field="vehiculo_placa"></p-sortIcon></th>
+                            <th pSortableColumn="user">Responsable <p-sortIcon field="user"></p-sortIcon></th>
+                            <th>SOAT</th>
+                            <th>Tecnomecánica</th>
+                            <th pSortableColumn="ultimo_km" class="num">Odómetro <p-sortIcon field="ultimo_km"></p-sortIcon></th>
+                            <th pSortableColumn="ultimo_uso">Último uso <p-sortIcon field="ultimo_uso"></p-sortIcon></th>
+                            <th class="col-acc"></th>
+                        </tr>
                     </ng-template>
-                      <ng-template pTemplate="header">
-                            <tr><th>Usuario Vinculado</th>
-                                <th>Nombre de tarjeta</th>
-                                <th>Color</th>
-                                <th>Placa
-                                    <p-columnFilter type="text" field="vehiculo_placa" display="menu"></p-columnFilter>
-                                </th>
-                                <th>Imagen</th>
-                                <th>Tipo</th>
-                                <th>Marca</th>
-                                <th style="width: 124px"></th>
-                            </tr>
-                      </ng-template>
-                      <ng-template pTemplate="body" let-vehiculo>
-
-                        <tr><td>{{vehiculo.user}}</td>
-                            <td>{{vehiculo.vehiculo_nombre_tarjeta}}</td>
-                            <td>{{vehiculo.vehiculo_color}}</td>
-                            <td>{{vehiculo.vehiculo_placa}}</td>
-                            <td>{{vehiculo.vehiculo_imagen}}</td>
+                    <ng-template pTemplate="body" let-v>
+                        <tr>
                             <td>
-                                <ng-container *ngIf="vehiculo.vehiculo_tipo==='MOTOCICLETA';else carro">
-                                  <i class="mdi mdi-motorbike"></i> {{vehiculo.vehiculo_tipo}}
-                                </ng-container>
-                                <ng-template #carro>
-                                  <i class="mdi mdi-car"></i> {{vehiculo.vehiculo_tipo}}
-                                </ng-template>
-                                
-
+                                <div class="veh">
+                                    <span class="veh-icono" [class.moto]="v.vehiculo_tipo === 'MOTOCICLETA'">
+                                        <i class="mdi" [ngClass]="v.vehiculo_tipo === 'MOTOCICLETA' ? 'mdi-motorbike' : 'mdi-car'"></i>
+                                    </span>
+                                    <div>
+                                        <span class="placa">{{v.vehiculo_placa}}</span>
+                                        <small class="cg-ayuda">{{v.marca_nombre || 'Sin marca'}} · {{v.vehiculo_modelo}} · {{v.vehiculo_cilindraje}} cc</small>
+                                    </div>
+                                </div>
                             </td>
-                            <td>{{vehiculo.marca_nombre}}</td>
+                            <td>{{v.user || '—'}}</td>
                             <td>
-                                <div class="btn-group flex-btn-group-container">
-                                  <p-button
-                                  [routerLink]="['/dashboard/vehiculo' , vehiculo.vehiculo_id!, 'adjuntar']"
-                                  pi-paperclip
-                                  icon="pi pi-paperclip"
-                                  styleClass="p-button-success" 
-                                >
-                                </p-button>
-                                    <p-button
-                                      type="submit"
-                                      [routerLink]="['/dashboard/vehiculo' , vehiculo.vehiculo_id!, 'edit']"
-                                      icon="pi pi-pencil"
-                                      styleClass="p-button-warning" 
-                                    >
-                                    </p-button>
-                                    <p-button
-                                      type="submit"
-                                       (onClick)="delete(vehiculo.vehiculo_id)"
-                                      icon="pi pi-times"
-                                      styleClass="p-button-danger" 
-                                    >
-                                    </p-button>
-                                  </div>
+                                <span class="cg-estado" [ngClass]="claseDoc(v.documentos.SOAT)"
+                                      [pTooltip]="v.documentos.SOAT.vence ? 'Vence ' + (v.documentos.SOAT.vence | date:'dd/MM/yyyy':'':'es') : ''">
+                                    <i class="pi" [ngClass]="iconoDoc(v.documentos.SOAT)"></i> {{textoDoc(v.documentos.SOAT)}}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="cg-estado" [ngClass]="claseDoc(v.documentos.TECNOMECANICA)"
+                                      [pTooltip]="v.documentos.TECNOMECANICA.vence ? 'Vence ' + (v.documentos.TECNOMECANICA.vence | date:'dd/MM/yyyy':'':'es') : ''">
+                                    <i class="pi" [ngClass]="iconoDoc(v.documentos.TECNOMECANICA)"></i> {{textoDoc(v.documentos.TECNOMECANICA)}}
+                                </span>
+                            </td>
+                            <td class="num">{{v.ultimo_km ? (v.ultimo_km | number:'1.0-0':'es') + ' km' : '—'}}</td>
+                            <td>
+                                <ng-container *ngIf="v.ultimo_uso; else nunca">
+                                    <span class="nowrap">{{ diasDesde(v.ultimo_uso) === 0 ? 'Hoy' : 'Hace ' + diasDesde(v.ultimo_uso) + ' d' }}</span>
+                                    <small class="cg-ayuda d-block nowrap">{{v.usos_30d}} usos en 30 d</small>
+                                </ng-container>
+                                <ng-template #nunca><span class="cg-ayuda">Nunca usado</span></ng-template>
+                            </td>
+                            <td class="col-acc">
+                                <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-chart-bar"
+                                        pTooltip="Kilometraje" (click)="verKilometraje(v)" aria-label="Kilometraje"></button>
+                                <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-paperclip"
+                                        pTooltip="Documentos" [routerLink]="['/dashboard/vehiculo', v.vehiculo_id, 'adjuntar']" aria-label="Documentos"></button>
+                                <button pButton type="button" class="p-button-text p-button-sm p-button-secondary" icon="pi pi-pencil"
+                                        pTooltip="Editar" [routerLink]="['/dashboard/vehiculo', v.vehiculo_id, 'edit']" aria-label="Editar"></button>
+                                <button pButton type="button" class="p-button-text p-button-sm p-button-danger" icon="pi pi-trash"
+                                        pTooltip="Eliminar" (click)="eliminar(v)" aria-label="Eliminar"></button>
                             </td>
                         </tr>
-                      </ng-template>
-                                      
-
-                      </p-table>
-         </div>
-      </div>
-    </div>
-</div>
-
-
-
-<div class="row animated flip" *ngIf="card.report">
-  <div class="col-md-12">
-     <div class="card">
-      <div class="card-body">
-        <div class="row">
-          <div class="col-md-4">
-            <label for="">Lista de Vehiculos</label>
-            <span class="p-fluid">
-              <p-dropdown [options]="listVehiculo" [(ngModel)]="selectedVehiculo" optionLabel="name_all"></p-dropdown>
-            </span>
-          </div>
-          <div class="col-md-6">
-            <label for="range">Rango Fechas</label>
-            <span class="p-fluid">
-              <p-calendar [(ngModel)]="rangeDates" selectionMode="range" [readonlyInput]="true" inputId="range" dateFormat="yy-mm-dd" [showIcon]="true"></p-calendar>
-      
-            </span>
-          </div>
-          <div class="col-md-2  "> 
-            <label for="" class="text-white">search</label>
-             <span class="p-fluid">
-              <button pButton label="Buscar" class="p-button-success mb-2" icon="pi pi-chart-bar" (click)="search_reporte_kilometros()"  ></button>
-                          
-             </span>
-           
-          </div>
-        </div>
-        <div class="row">
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h4 class="card-subtitle">
-                  Reporte  acumulado vehiculo {{selectedVehiculo.vehiculo_placa}}
-                </h4>
-                <p-chart type="bar" [data]="dataKilometrajeAcumulado" [options]="basicOptions"></p-chart>
-              </div>
+                    </ng-template>
+                    <ng-template pTemplate="emptymessage">
+                        <tr><td colspan="7" class="cg-vacio"><i class="pi pi-inbox"></i>No hay vehículos que coincidan.</td></tr>
+                    </ng-template>
+                </p-table>
             </div>
-          </div>
-          <div class="col-md-6">
-            <div class="card">
-              <div class="card-body">
-                <h4 class="card-subtitle">
-                  Reporte  acumulado vehiculo {{selectedVehiculo.vehiculo_placa}}
-                </h4>
-                <p-chart type="bar" [data]="dataKilometrajeIndividual" [options]="basicOptions"></p-chart>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-     </div>
-  </div>
+        </p-tabPanel>
+
+        <!-- =============================================== USO -->
+        <p-tabPanel header="Uso de la flota" leftIcon="pi pi-chart-line">
+            <ng-template pTemplate="content">
+                <app-uso-flota (verVehiculo)="vehiculoKm = $event; tab = 2"></app-uso-flota>
+            </ng-template>
+        </p-tabPanel>
+
+        <!-- =============================================== KILOMETRAJE -->
+        <p-tabPanel header="Kilometraje" leftIcon="pi pi-chart-bar">
+            <ng-template pTemplate="content">
+                <app-kilometraje [vehiculos]="vehiculos" [vehiculoId]="vehiculoKm"></app-kilometraje>
+            </ng-template>
+        </p-tabPanel>
+
+        <!-- =============================================== DIARIO -->
+        <p-tabPanel header="Reporte diario" leftIcon="pi pi-calendar">
+            <ng-template pTemplate="content">
+                <app-reportexdia></app-reportexdia>
+            </ng-template>
+        </p-tabPanel>
+    </p-tabView>
 </div>
-<app-reportexdia *ngIf="card.reportday"></app-reportexdia>

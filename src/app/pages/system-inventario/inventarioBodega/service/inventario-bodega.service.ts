@@ -11,16 +11,10 @@ export class InventarioBodegaService {
 
   constructor(private http:HttpClient) { }
 
-  private get token():string
-  {
-    return localStorage.getItem('jwt') || '';
-  }
 
   private get headers()
   {
-    return { 
-      headers: {'Authorization' : 'Bearer ' + this.token}
-    }
+    return {}
   }
 
 

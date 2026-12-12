@@ -1,108 +1,195 @@
 <p-toast></p-toast>
-<div class="row">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title">Mi perfil de usuario</h4>
-                <h6 class="card-subtitle">Ajustes</h6>
-                <form class="form p-t-20">
-                    <div class="form-group">
-                        <label for="exampleInputuname">Nombre</label>
-                        <div class="input-group">
-                            <div class="input-group-addon"><i class="ti-user"></i></div>
-                            <input type="text" class="form-control" id="exampleInputuname" placeholder="Username" value="{{this.auth.usuario.user}}" disabled>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="exampleInputEmail1">Email</label>
-                        <div class="input-group">
-                            <div class="input-group-addon"><i class="ti-email"></i></div>
-                            <input type="email" class="form-control" id="exampleInputEmail1" placeholder="Enter email" value="{{this.auth.usuario.email}}" disabled>
-                        </div>
-                    </div>
-                   
-                     
-                </form>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title">Avatar</h4>
-                <h6 class="card-subtitle">Imagen de usuario</h6>
-                <div class="little-profile text-center">
-                    <div class="pro-img m-t-20">
-                        <img [src]="auth.usuario.imagenUrl" alt="" *ngIf="!imgTemp">
-                        <img [src]="imgTemp" alt="" *ngIf="imgTemp">
-                    </div>
-                </div>
-                
-                <input type="file" (change)="imageChange($event)" />
-                <br>
-                <button type="button" 
-                class="btn btn-success btn-block waves-effect waves-light m-r-10"
-                *ngIf="imgTemp"
-                (click) ="uploadImagen()"
-                ><i class="fa fa-save"></i> Cambiar imagen</button>
-                  
-            </div>
-        </div>
-    </div>
-</div>
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body">
-                <h4 class="card-title">Cambiar de contraseña</h4>
-            <form   class="form-material m-t-40 row"  [formGroup]="formPassword" (submit)="updatedContrasena()">
-                <div class="form-group col-md-6 m-t-20">
-                    <label >Nueva Contraseña</label>
-                    <input type="text" class="form-control form-control-line"  formControlName="password"   > 
-                </div>
-                <div class="form-group col-md-3 m-t-20">
-                    <button class="btn btn-primary" (click)="aleatorioKey()" type="button"><i class="mdi mdi-ghost" ></i> Generar contraseña</button> 
-                </div>
-                <div class="form-group col-md-3 m-t-20"> 
-                    <button class="btn btn-success" [disabled]="this.formPassword.invalid" type="submit"><i class="fa fa-save"></i> Actualizar</button>
-                </div>
-            </form>
 
-            </div>
-            
-        </div>
-    </div>
-</div>
- 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-body"> 
-                <p-accordion> 
-                    <p-accordionTab header="Llaves Electrónicas"> 
-                        <h6 class="card-subtittle">Para firmar electronicamente se hace necesario usar llaves únicas para cada usuario, por favor cree sus
-                            llaves si aplica firmar electronicamente.
-                        </h6>
-                        <button class="btn btn-lg btn-warning" [disabled]="this.formKeys.valid" (click)="generateKey()">Generar LLaves</button>
-                        <form   class="form-material m-t-40 row" [formGroup]="formKeys">
-                            <div class="form-group col-md-12 m-t-20">
-                                <label >Llave Privada</label>
-                                <textarea class="form-control" rows="10" formControlName="private_key" ></textarea> 
-                            </div>
-                            <div class="form-group col-md-12 m-t-20">
-                                <label >Llave Publica</label>
-                                <textarea class="form-control" rows="10" formControlName="public_key"></textarea> 
-                            </div>
-                        </form>
-                </p-accordionTab>
-                    <p-accordionTab header="Registro vehiculos">
-                        <h6 class="card-subtittle">En esta sección agrega información de su vehiculo si lo tiene inscrito a la empresa</h6>
-                        
-                    </p-accordionTab>
-                    
-                </p-accordion>
-            </div>
-        </div>
-    </div>
-</div>
+<div class="cg">
+    <div class="cg-card cg-vacio" *ngIf="cargando"><i class="pi pi-spin pi-spinner"></i>Cargando perfil…</div>
 
+    <ng-container *ngIf="perfil as p">
+        <!-- ============================================ Cabecera -->
+        <section class="cg-card cabecera">
+            <div class="banda"></div>
+            <div class="cab-cuerpo">
+                <div class="avatar-wrap">
+                    <div class="avatar">
+                        <img *ngIf="avatarUrl; else ini" [src]="avatarUrl" alt="Foto de perfil" />
+                        <ng-template #ini><span>{{iniciales}}</span></ng-template>
+                    </div>
+                    <label class="cambiar-foto" for="avatar-input" pTooltip="Cambiar foto" *ngIf="!archivo">
+                        <i class="pi pi-camera"></i>
+                        <span class="sr-only">Cambiar foto</span>
+                    </label>
+                    <input id="avatar-input" type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirImagen($event)" hidden />
+                </div>
+                <div class="cab-texto">
+                    <h4>{{p.usuario.user}}</h4>
+                    <div class="chips">
+                        <span class="chip rol"><i class="pi pi-shield"></i> {{p.usuario.rol}}</span>
+                        <span class="chip" *ngIf="p.usuario.empresa"><i class="pi pi-building"></i> {{p.usuario.empresa}}</span>
+                        <span class="chip"><i class="pi pi-envelope"></i> {{p.usuario.email}}</span>
+                    </div>
+                    <small class="cg-ayuda" *ngIf="p.usuario.ultimo_ingreso">
+                        Último ingreso: {{p.usuario.ultimo_ingreso | date:"d 'de' MMMM y, h:mm a":'':'es'}}
+                    </small>
+                </div>
+                <div class="foto-acciones" *ngIf="archivo">
+                    <span class="cg-ayuda">¿Usar esta foto?</span>
+                    <button pButton type="button" class="p-button-text p-button-secondary" label="Cancelar" (click)="cancelarImagen()"></button>
+                    <button pButton type="button" icon="pi pi-check" label="Guardar foto" [loading]="subiendo" (click)="subirImagen()"></button>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid">
+            <!-- ============================================ Columna izquierda -->
+            <div class="col">
+                <!-- Datos personales -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-id-card"></i> Datos personales</h5>
+                    <dl class="datos" *ngIf="p.datos_personales as d; else sinDatos">
+                        <dt>Documento</dt><dd>{{d.tipo_documento}} · {{d.documento}}</dd>
+                        <dt>Cargo</dt><dd>{{d.cargo || '—'}}</dd>
+                        <dt>Celular</dt>
+                        <dd>
+                            <ng-container *ngIf="!editandoCelular; else editCel">
+                                {{d.celular || '—'}}
+                                <button pButton type="button" class="p-button-text p-button-sm editar" icon="pi pi-pencil"
+                                        (click)="editarCelular()" aria-label="Editar celular" pTooltip="Editar"></button>
+                            </ng-container>
+                            <ng-template #editCel>
+                                <span class="edit-inline">
+                                    <input pInputText [(ngModel)]="celular" inputmode="tel" maxlength="16" (keyup.enter)="guardarCelular()" (keyup.escape)="editandoCelular = false" />
+                                    <button pButton type="button" class="p-button-sm" icon="pi pi-check" (click)="guardarCelular()" aria-label="Guardar"></button>
+                                    <button pButton type="button" class="p-button-sm p-button-text p-button-secondary" icon="pi pi-times" (click)="editandoCelular = false" aria-label="Cancelar"></button>
+                                </span>
+                            </ng-template>
+                        </dd>
+                    </dl>
+                    <ng-template #sinDatos>
+                        <p class="cg-ayuda">Sus datos personales aún no están registrados. Pídale al administrador que los cree.</p>
+                    </ng-template>
+                    <p class="cg-ayuda pie">Para corregir documento o cargo, contacte al administrador.</p>
+                </section>
+
+                <!-- Contraseña -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-lock"></i> Cambiar contraseña</h5>
+                    <form class="cg-form" (ngSubmit)="cambiarPassword()" autocomplete="off">
+                        <input type="text" name="username" [value]="p.usuario.email" autocomplete="username" hidden />
+                        <div class="campo">
+                            <label for="p-actual">Contraseña actual</label>
+                            <input id="p-actual" pInputText type="password" name="actual" [(ngModel)]="pass.actual" autocomplete="current-password" />
+                        </div>
+                        <div class="campo">
+                            <label for="p-nueva">Nueva contraseña</label>
+                            <div class="pass-fila">
+                                <span class="p-input-icon-right flex-1">
+                                    <i class="pi clic" [ngClass]="verPass ? 'pi-eye-slash' : 'pi-eye'" (click)="verPass = !verPass"
+                                       [attr.aria-label]="verPass ? 'Ocultar' : 'Mostrar'"></i>
+                                    <input id="p-nueva" pInputText [type]="verPass ? 'text' : 'password'" name="nueva" [(ngModel)]="pass.nueva"
+                                           autocomplete="new-password" maxlength="72" class="w-full" />
+                                </span>
+                                <button pButton type="button" class="p-button-outlined" icon="pi pi-bolt" pTooltip="Generar una segura"
+                                        aria-label="Generar contraseña" (click)="generarPassword()"></button>
+                                <button *ngIf="verPass && pass.nueva" pButton type="button" class="p-button-outlined p-button-secondary"
+                                        icon="pi pi-copy" pTooltip="Copiar" aria-label="Copiar" (click)="copiarPassword()"></button>
+                            </div>
+                            <div class="fuerza" *ngIf="pass.nueva">
+                                <span *ngFor="let i of [1,2,3,4]" [class.on]="i <= fuerza.nivel" [attr.data-nivel]="fuerza.nivel"></span>
+                                <small>{{fuerza.texto}}</small>
+                            </div>
+                        </div>
+                        <div class="campo">
+                            <label for="p-conf">Confirmar nueva contraseña</label>
+                            <input id="p-conf" pInputText [type]="verPass ? 'text' : 'password'" name="confirmar" [(ngModel)]="pass.confirmar" autocomplete="new-password" />
+                        </div>
+                        <ul class="reglas">
+                            <li *ngFor="let r of reglas" [class.ok]="r.ok">
+                                <i class="pi" [ngClass]="r.ok ? 'pi-check-circle' : 'pi-circle'"></i> {{r.texto}}
+                            </li>
+                        </ul>
+                        <button pButton type="submit" icon="pi pi-save" label="Actualizar contraseña" [disabled]="!passValida" [loading]="cambiandoPass"></button>
+                    </form>
+                </section>
+            </div>
+
+            <!-- ============================================ Columna derecha -->
+            <div class="col">
+                <!-- Firma electrónica -->
+                <section class="cg-card bloque">
+                    <h5><i class="pi pi-pencil"></i> Firma electrónica</h5>
+                    <div class="estado-linea">
+                        <span class="cg-estado" [ngClass]="p.firma.tiene_llave ? 'ok' : 'aviso'">
+                            <i class="pi" [ngClass]="p.firma.tiene_llave ? 'pi-key' : 'pi-exclamation-triangle'"></i>
+                            {{ p.firma.tiene_llave ? 'Llave activa' : 'Sin llave de firma' }}
+                        </span>
+                        <span class="cg-estado neutro" *ngFor="let c of p.firma.cargos"><i class="pi pi-verified"></i> Firmante: {{c}}</span>
+                    </div>
+                    <p class="cg-ayuda" *ngIf="p.firma.tiene_llave">
+                        Huella de su llave: <code>{{p.firma.huella}}</code>.
+                        La llave privada se guarda solo en el servidor y no se muestra.
+                    </p>
+                    <ng-container *ngIf="!p.firma.tiene_llave">
+                        <p class="cg-ayuda">Necesita una llave para firmar electrónicamente los permisos. Se crea una sola vez.</p>
+                        <button pButton type="button" icon="pi pi-key" label="Crear mi llave de firma" [loading]="generandoLlave" (click)="generarLlave()"></button>
+                    </ng-container>
+                    <div class="pendientes" *ngIf="p.firma.pendientes > 0">
+                        <i class="pi pi-inbox"></i>
+                        <span>Tiene <b>{{p.firma.pendientes | number:'1.0-0':'es'}}</b> permiso(s) pendientes de su firma.</span>
+                    </div>
+                </section>
+
+                <!-- Telegram -->
+                <section class="cg-card bloque" *ngIf="p.telegram.habilitado || p.telegram.vinculado">
+                    <h5><i class="pi pi-send"></i> Códigos por Telegram</h5>
+                    <ng-container *ngIf="p.telegram.vinculado; else noVinc">
+                        <div class="estado-linea">
+                            <span class="cg-estado ok"><i class="pi pi-check-circle"></i> Vinculado</span>
+                            <span class="cg-ayuda" *ngIf="p.telegram.usuario_telegram">{{p.telegram.usuario_telegram}}</span>
+                        </div>
+                        <p class="cg-ayuda">Recibe por Telegram el código para firmar permisos, además del correo.</p>
+                        <button pButton type="button" class="p-button-text p-button-secondary p-button-sm" icon="pi pi-times"
+                                label="Dejar de recibir por Telegram" [disabled]="telegramOcupado" (click)="telegram('desvincular')"></button>
+                    </ng-container>
+                    <ng-template #noVinc>
+                        <p class="cg-ayuda">Reciba el código de firma en Telegram: llega al instante, sin buscarlo en el correo.</p>
+                        <ol class="pasos" *ngIf="p.telegram.enlace; else sinEnlace">
+                            <li>Abra el enlace en su celular: <a [href]="p.telegram.enlace" target="_blank" rel="noopener">Abrir Telegram <i class="pi pi-external-link"></i></a></li>
+                            <li>Pulse <b>Iniciar</b> en la conversación con el bot.</li>
+                            <li>Vuelva aquí y pulse <b>Ya lo hice</b>.</li>
+                        </ol>
+                        <ng-template #sinEnlace></ng-template>
+                        <div class="acciones">
+                            <button *ngIf="!p.telegram.enlace" pButton type="button" icon="pi pi-link" label="Vincular Telegram"
+                                    [loading]="telegramOcupado" (click)="telegram('enlace')"></button>
+                            <button *ngIf="p.telegram.enlace" pButton type="button" icon="pi pi-check" label="Ya lo hice"
+                                    [loading]="telegramOcupado" (click)="telegram('comprobar')"></button>
+                        </div>
+                    </ng-template>
+                </section>
+
+                <!-- Vehículos -->
+                <section class="cg-card bloque" *ngIf="p.vehiculos.length">
+                    <h5><i class="mdi mdi-car"></i> Vehículos a mi cargo <small class="cg-ayuda">({{p.vehiculos.length}})</small></h5>
+                    <ul class="vehiculos">
+                        <li *ngFor="let v of vehiculosVisibles">
+                            <i class="mdi tipo" [ngClass]="v.vehiculo_tipo === 'MOTOCICLETA' ? 'mdi-motorbike moto' : 'mdi-car'"></i>
+                            <div class="flex-1 min-0">
+                                <b class="placa">{{v.vehiculo_placa}}</b>
+                                <small class="cg-ayuda d-block">{{v.marca_nombre || 'Sin marca'}} · {{v.vehiculo_modelo}} · {{v.vehiculo_color}}</small>
+                            </div>
+                            <span class="cg-estado" [ngClass]="estadoDoc(v.soat_vence).clase" [pTooltip]="v.soat_vence ? ('Vence ' + (v.soat_vence | date:'d MMM y':'':'es')) : ''">
+                                <i class="pi" [ngClass]="estadoDoc(v.soat_vence).icono"></i> SOAT
+                            </span>
+                            <span class="cg-estado" [ngClass]="estadoDoc(v.tecno_vence).clase" [pTooltip]="v.tecno_vence ? ('Vence ' + (v.tecno_vence | date:'d MMM y':'':'es')) : ''">
+                                <i class="pi" [ngClass]="estadoDoc(v.tecno_vence).icono"></i> Tecno
+                            </span>
+                        </li>
+                    </ul>
+                    <button *ngIf="p.vehiculos.length > limiteVehiculos" pButton type="button" class="p-button-text p-button-sm"
+                            [icon]="verTodosVehiculos ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+                            [label]="verTodosVehiculos ? 'Ver menos' : 'Ver todos (' + p.vehiculos.length + ')'"
+                            (click)="verTodosVehiculos = !verTodosVehiculos"></button>
+                </section>
+            </div>
+        </div>
+    </ng-container>
+</div>

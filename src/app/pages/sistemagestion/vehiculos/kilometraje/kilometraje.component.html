@@ -1,0 +1,107 @@
+<div class="filtros">
+    <p-dropdown [options]="opcionesVehiculo" [(ngModel)]="seleccionado" (onChange)="buscar()" [filter]="true" filterBy="label"
+                placeholder="Seleccione un vehículo" styleClass="sel-vehiculo" emptyFilterMessage="Sin resultados"></p-dropdown>
+    <p-selectButton [options]="presets" [ngModel]="preset" (ngModelChange)="cambiarPreset($event)" optionLabel="label" optionValue="value"></p-selectButton>
+    <p-calendar *ngIf="preset === 'personalizado'" [(ngModel)]="rango" selectionMode="range" [readonlyInput]="true"
+                dateFormat="dd/mm/yy" [showIcon]="true" (onSelect)="rangoElegido()" [maxDate]="hoy" placeholder="Rango"></p-calendar>
+</div>
+
+<div class="cg-card cg-vacio" *ngIf="!seleccionado">
+    <i class="pi pi-chart-bar"></i>
+    Elija un vehículo para ver sus kilómetros por día.
+</div>
+<div class="cg-card cg-vacio" *ngIf="error"><i class="pi pi-exclamation-circle"></i>{{error}}</div>
+<div class="cg-card cg-vacio" *ngIf="cargando && !datos"><i class="pi pi-spin pi-spinner"></i>Calculando…</div>
+
+<ng-container *ngIf="datos && !error">
+    <div class="cg-kpis" [class.cargando]="cargando">
+        <div class="cg-kpi"><span>Km recorridos</span><b>{{num(datos.km_total)}}</b>
+            <small>{{datos.desde | date:'d MMM':'':'es'}} – {{datos.hasta | date:'d MMM y':'':'es'}}</small></div>
+        <div class="cg-kpi"><span>Días de uso</span><b>{{datos.dias_uso}}</b><small>Promedio {{num(datos.promedio_dia)}} km/día</small></div>
+        <div class="cg-kpi"><span>Día de mayor recorrido</span>
+            <b>{{datos.max_dia ? num(datos.max_dia.km) : '—'}}</b>
+            <small>{{datos.max_dia ? (datos.max_dia.fecha | date:'EEEE d MMM':'':'es') : 'Sin datos'}}</small></div>
+        <div class="cg-kpi"><span>Odómetro</span><b>{{num(datos.lectura_final)}}</b>
+            <small>Inicio del rango: {{num(datos.lectura_inicial)}}</small></div>
+    </div>
+
+    <div class="alerta-anomalias" *ngIf="anomalos.length">
+        <i class="pi pi-exclamation-triangle"></i>
+        <div>
+            <b>{{anomalos.length}} lectura(s) de odómetro no se sumaron al total.</b>
+            Son menores a la anterior o superan {{num(datos.umbral_dia)}} km en un día (probable error de digitación).
+            Están marcadas en la <button type="button" class="link" (click)="vista = 'tabla'">vista de tabla</button>.
+        </div>
+    </div>
+
+    <p class="nota-decima" *ngIf="conDecima">
+        <i class="pi pi-info-circle"></i> {{conDecima}} lectura(s) se registraron con la décima del odómetro (p. ej. 639637 por 63.963,7) y se interpretaron así.
+    </p>
+
+    <div class="cg-card">
+        <div class="cab">
+            <div>
+                <h5 class="cg-card-titulo">Kilómetros por día · {{datos.vehiculo.placa}}</h5>
+                <span class="cg-ayuda">Diferencia entre la lectura del día y la última lectura válida. Pase el cursor por una barra para ver el detalle.</span>
+            </div>
+            <div class="cab-acc">
+                <p-selectButton [options]="[{label:'Gráfica', value:'grafica', icon:'pi pi-chart-bar'},{label:'Tabla', value:'tabla', icon:'pi pi-table'}]"
+                                [(ngModel)]="vista" optionLabel="label" optionValue="value"></p-selectButton>
+                <button pButton type="button" class="p-button-outlined" icon="pi pi-download" pTooltip="Exportar CSV"
+                        aria-label="Exportar" [disabled]="!datos.dias.length" (click)="exportar()"></button>
+            </div>
+        </div>
+
+        <div class="cg-card-body" *ngIf="vista === 'grafica'">
+            <div class="cg-vacio" *ngIf="!datos.dias.length"><i class="pi pi-inbox"></i>El vehículo no registró kilometraje en este rango.</div>
+            <ng-container *ngIf="datos.dias.length">
+                <div class="grafica"><p-chart type="bar" [data]="chartDiario" [options]="opcionesDiario" height="100%"></p-chart></div>
+                <h6 class="sub">Kilómetros acumulados en el rango</h6>
+                <div class="grafica baja"><p-chart type="line" [data]="chartAcumulado" [options]="opcionesAcumulado" height="100%"></p-chart></div>
+            </ng-container>
+        </div>
+
+        <p-table *ngIf="vista === 'tabla'" [value]="datos.dias" responsiveLayout="scroll" styleClass="p-datatable-sm"
+                 [paginator]="datos.dias.length > 15" [rows]="15">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Fecha</th>
+                    <th class="num">Odómetro</th>
+                    <th class="num">Km del día</th>
+                    <th>Permisos</th>
+                    <th>Conductor</th>
+                    <th>Hallazgos</th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-d>
+                <tr>
+                    <td class="nowrap">{{d.fecha | date:'EEE d MMM':'':'es'}}</td>
+                    <td class="num">{{num(d.lectura)}}
+                        <i *ngIf="d.decima" class="pi pi-info-circle decima" [pTooltip]="'Se registró ' + num(d.lectura * 10) + ': se tomó como ' + num(d.lectura) + ' (incluía la décima del odómetro)'"></i>
+                    </td>
+                    <td class="num">
+                        <ng-container *ngIf="!d.anomalia">{{d.recorrido === null ? '—' : num(d.recorrido)}}</ng-container>
+                        <span *ngIf="d.anomalia" class="cg-estado aviso"
+                              [pTooltip]="d.anomalia === 'retroceso' ? 'La lectura es menor a la anterior' : 'Supera ' + num(datos.umbral_dia) + ' km en un día'">
+                            <i class="pi pi-exclamation-triangle"></i> {{d.anomalia === 'retroceso' ? 'Retroceso' : 'Fuera de rango'}}
+                        </span>
+                    </td>
+                    <td>
+                        <span *ngFor="let p of d.permisos" class="chip">{{p}}</span>
+                        <small class="cg-ayuda d-block" *ngIf="d.lugares.length">{{d.lugares.join(' · ')}}</small>
+                    </td>
+                    <td>{{d.conductores.join(', ') || '—'}}</td>
+                    <td>
+                        <span *ngIf="d.hallazgos.length" class="cg-estado error" [pTooltip]="d.hallazgos.join(', ')">
+                            <i class="pi pi-times-circle"></i> {{d.hallazgos.length}} en "Malo"
+                        </span>
+                        <span *ngIf="!d.hallazgos.length" class="cg-estado ok"><i class="pi pi-check"></i> OK</span>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage">
+                <tr><td colspan="6" class="cg-vacio"><i class="pi pi-inbox"></i>Sin registros en el rango.</td></tr>
+            </ng-template>
+        </p-table>
+    </div>
+</ng-container>

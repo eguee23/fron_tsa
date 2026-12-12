@@ -6,7 +6,7 @@ const reportes:Routes = [
     {
         path:'' ,
         component:PermisoGraficosComponent,
-        data:{titulo:'Reportes'}
+        data:{titulo:'Indicadores de permisos'}
     }
 ]
 @NgModule({

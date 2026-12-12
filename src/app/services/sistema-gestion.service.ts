@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from 'src/environments/environment';
 import { SGEmpleado } from '../models/sgEmpleado.model';
@@ -31,6 +31,23 @@ export class SistemaGestionService {
     const url = `${url_base}seguridad/generalidades/findByTipo`;
 
     return this.http.post(url , tipo );
+  }
+  generalidadesCatalogo():Observable<any>
+  {
+    return this.http.get<any>(`${url_base}seguridad/generalidades/catalogo`).pipe(map(r => r.response));
+  }
+  generalidadesActualizar(id:number , data:{nombre:string; item:string|null})
+  {
+    return this.http.patch(`${url_base}seguridad/generalidades/${id}` , data);
+  }
+  generalidadesEstado(id:number , activo:boolean)
+  {
+    return this.http.patch(`${url_base}seguridad/generalidades/${id}/estado` , { activo });
+  }
+  /** Empresas con todos los datos editables (solo ADMIN_ADMIN; sin contraseña SMTP) */
+  empresaConfig():Observable<any[]>
+  {
+    return this.http.get<any>(`${url_base}seguridad/empresa/config`).pipe(map(r => r.response));
   }
   generalidadesSave(data:any)
   {
@@ -145,6 +162,18 @@ export class SistemaGestionService {
  /**
   *  edita el estado active de empleadogeneralidades
   */
+  /** Preoperacional: las 3 secciones (EPP, EPCC, Herramientas) en una sola llamada */
+  getPreoperacional(permiso_id:any):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/empleadoGeneralidades/preoperacional` , { permiso_id });
+  }
+
+  /** Preoperacional: guarda todos los cambios juntos */
+  guardarPreoperacional(permiso_id:any , items:{id:number , inspeccion:string|null}[]):Observable<any>
+  {
+    return this.http.post(`${url_base}seguridad/empleadoGeneralidades/preoperacional/guardar` , { permiso_id , items });
+  }
+
   editEmpleadoGeneralidades(data:any)
   {
     return this.http.patch(`${url_base}seguridad/empleadoGeneralidades/editActive/${data.empleado_generalidades_id}` , data );
@@ -236,6 +265,27 @@ export class SistemaGestionService {
 
 
   //firma empresa
+  /** Firmantes por cargo de la empresa de la sesión (ADMIN_ADMIN) */
+  firmasPanel():Observable<any>
+  {
+    return this.http.get<any>(`${url_base}seguridad/firmas/panel`).pipe(map(r => r.response));
+  }
+  firmasAsignar(data:{cargo:string; id_user:number; reasignar:boolean})
+  {
+    return this.http.post<any>(`${url_base}seguridad/firmas/asignar` , data).pipe(map(r => r.response));
+  }
+  firmasEstado(id:number , activo:boolean)
+  {
+    return this.http.patch<any>(`${url_base}seguridad/firmas/${id}/estado` , { activo }).pipe(map(r => r.response));
+  }
+  firmasReasignar(id:number)
+  {
+    return this.http.post<any>(`${url_base}seguridad/firmas/${id}/reasignar` , {}).pipe(map(r => r.response));
+  }
+  firmasGenerarLlave(id:number)
+  {
+    return this.http.post<any>(`${url_base}seguridad/firmas/${id}/llave` , {}).pipe(map(r => r.response));
+  }
   firmarPermisosSave(data:any)
   {
     return this.http.post(`${url_base}seguridad/firmas/save` , data );
@@ -252,18 +302,25 @@ export class SistemaGestionService {
    * 
    * 
    */
+  /** Indicadores de permisos de trabajo de la empresa en un rango (máx. 1 año) */
+  indicadoresPermisos(desde:string , hasta:string):Observable<any>
+  {
+    const params = new HttpParams().set("desde" , desde).set("hasta" , hasta);
+    return this.http.get<any>(`${url_base}seguridad/reportes/permisos/indicadores` , {params}).pipe(map(r => r.response));
+  }
+
   reporte_tree_node(fecha:any)
   {
     return this.http.post(`${url_base}seguridad/reportes/treeNode` , fecha);
   }
 
   /**PDF GENERATE */
-  generate_pdf_permiso(id:any)
+  generate_pdf_permiso(id:any):Observable<Blob>
   {
     return this.http.get(`${url_base}pdf/permiso/${id}` ,{ responseType: 'blob' });
   }
 
-  generate_pdf_preoperacional(id:any)
+  generate_pdf_preoperacional(id:any):Observable<Blob>
   {
     return this.http.get(`${url_base}pdf/preoperacional/${id}` ,{ responseType: 'blob' });
   }

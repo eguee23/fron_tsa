@@ -1,0 +1,94 @@
+/* Encabezado */
+.int-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.int-volver {
+    width: 2.5rem; height: 2.5rem; flex-shrink: 0;
+    border: 1px solid #e5e7eb; border-radius: 50%; background: #fff; color: #374151;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.int-volver:hover { background: #f3f4f6; }
+.int-volver:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.int-titulo { flex: 1; min-width: 0; }
+.int-titulo h4 { margin: 0; font-size: 1.4rem; font-weight: 700; color: #1f2937; }
+.int-etiqueta { color: #6c757d; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.int-resumen { display: flex; gap: .5rem; }
+.chip {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .25rem .75rem; border-radius: 999px; background: #eef2ff; color: #3730a3;
+    font-size: .85rem; font-weight: 600;
+}
+.chip-ok { background: #dcfce7; color: #166534; }
+
+/* Agregar */
+.int-agregar {
+    padding: 1rem; margin-bottom: 1.25rem;
+    border: 1px dashed #93c5fd; border-radius: 12px; background: #f8fbff;
+}
+.int-agregar label { display: block; font-weight: 600; color: #1f2937; margin-bottom: .5rem; }
+.buscador { position: relative; }
+.buscador-spin { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); color: #2563eb; }
+.ayuda { display: block; margin-top: .4rem; color: #6c757d; }
+
+.sug-item { display: flex; align-items: center; gap: .6rem; }
+.sug-texto { display: flex; flex-direction: column; min-width: 0; }
+.sug-nombre { font-weight: 600; }
+.sug-email { font-size: .8rem; color: #6c757d; }
+
+.aviso {
+    display: flex; gap: .6rem; align-items: center;
+    padding: .75rem 1rem; margin-bottom: 1.25rem;
+    border-radius: 10px; background: #f3f4f6; color: #374151; font-size: .9rem;
+}
+
+/* Lista */
+.int-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.int-item {
+    display: flex; align-items: center; gap: .85rem;
+    padding: .75rem 1rem; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
+    transition: opacity .2s;
+}
+.int-item.quitando { opacity: .5; }
+.int-datos { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.int-nombre { font-weight: 600; color: #1f2937; }
+.int-email { font-size: .85rem; color: #6c757d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.int-badges { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+
+.avatar {
+    width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #e0e7ff; color: #3730a3; font-weight: 700; font-size: .85rem;
+}
+.avatar-sm { width: 2rem; height: 2rem; font-size: .75rem; }
+.avatar-creador { background: #fef3c7; color: #92400e; }
+
+.badge {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600;
+}
+.badge i { font-size: .7rem; }
+.b-creador { background: #fef3c7; color: #92400e; }
+.b-firmado { background: #dcfce7; color: #166534; }
+.b-pendiente { background: #f3f4f6; color: #6b7280; }
+
+/* Estados */
+.estado-box { display: flex; gap: 1rem; padding: 1.25rem; border-radius: 10px; align-items: center; }
+.estado-box > i { font-size: 1.6rem; }
+.estado-box h5 { margin: 0 0 .5rem; }
+.estado-error { background: #fef2f2; border: 1px solid #fecaca; }
+.estado-error > i { color: #dc2626; }
+.estado-vacio { background: #f9fafb; border: 1px dashed #d1d5db; color: #6b7280; }
+
+/* Esqueleto */
+.sk { display: block; background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%); background-size: 200% 100%; animation: sk-shimmer 1.2s infinite; border-radius: 6px; }
+.sk-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; flex-shrink: 0; }
+.sk-col { display: flex; flex-direction: column; gap: .4rem; flex: 1; }
+.sk-line { height: .85rem; width: 50%; }
+.sk-line.corta { width: 30%; }
+@keyframes sk-shimmer { to { background-position: -200% 0; } }
+
+/* Móvil */
+@media (max-width: 576px) {
+    .int-header { flex-wrap: wrap; }
+    .int-resumen { width: 100%; }
+    .int-item { flex-wrap: wrap; }
+    .int-badges { order: 3; width: 100%; justify-content: flex-start; padding-left: 3.35rem; }
+}
