@@ -12,8 +12,8 @@ export class UsoFlotaComponent implements OnInit {
   @Output() verVehiculo = new EventEmitter<number>();
 
   readonly presets = PRESETS_RANGO;
-  preset: PresetRango = '30d';
-  rango: Date[] = rangoPreset('30d');
+  preset: PresetRango = 'hoy';
+  rango: Date[] = rangoPreset('hoy');
   readonly hoy = new Date();
 
   datos: ResumenFlota | null = null;

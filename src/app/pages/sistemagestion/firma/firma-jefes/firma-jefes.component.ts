@@ -11,15 +11,15 @@ import { SistemaGestionService } from 'src/app/services/sistema-gestion.service'
 @Component({
   selector: 'app-firma-jefes',
   templateUrl: './firma-jefes.component.html',
-  styles: [
-    `.selected-ul{
-      background-color: yellow;
-    }
-    .hidden-ul {
-      display: none;
-    }
-    `
-  ],
+  // Mismo diseño que la firma del empleado
+  styleUrls: ['../firma-empleado/firma-empleado.component.css'],
+  styles: [`
+    summary.bloque-head { list-style: none; }
+    summary.bloque-head::-webkit-details-marker { display: none; }
+    details[open] > summary .flecha { transform: rotate(180deg); }
+    .avatar { object-fit: cover; }
+    .celda.codigo { width: 100%; max-width: 14rem; letter-spacing: .25em; }
+  `],
   providers: [MessageService]
 })
 export class FirmaJefesComponent implements OnInit {
@@ -33,15 +33,14 @@ export class FirmaJefesComponent implements OnInit {
 
   public token:String = '';
 
-  public firmar: boolean = false;
+  public firmando: boolean = false;
 
   public intervalSusb: Subscription | undefined;
 
-  public timeLeft: number = 120;
+  public timeLeft: number = 300;
 
   public id_permiso: any;
 
-  public selectedPeligro:number | undefined;
   
 
   public step:any;
@@ -72,14 +71,23 @@ export class FirmaJefesComponent implements OnInit {
   }
 
   get timeLeftString() {
-    const minutes = Math.floor(this.timeLeft / 60).toString().padStart(2, '0');
+    const minutes = Math.floor(this.timeLeft / 60);
     const seconds = (this.timeLeft % 60).toString().padStart(2, '0');
-    return `00:${minutes}:${seconds}`;
+    return `${minutes}:${seconds}`;
+  }
+
+  get firmados(): number { return this.listFirmas.filter(f => f.url_firma).length; }
+
+  cancelarCodigo() {
+    this.intervalSusb?.unsubscribe();
+    this.step = { step_1: true, step_2: false, step_3: false };
   }
 
   generateToken() {
     
-    this.timeLeft = 120;
+    this.intervalSusb?.unsubscribe();
+    this.formToken.reset();
+    this.timeLeft = 300;
     const data = {
       id_user: this.authService.usuario.id,
       email: this.authService.usuario.email,
@@ -90,8 +98,8 @@ export class FirmaJefesComponent implements OnInit {
    this._sistemaGestionService.generateTokenFirma(data).subscribe(() => {
 
       //mensage
-      this.messageService.add({ severity: 'success', summary: 'Confirmación', detail: 'Correo enviado con éxito' });
-      //intervalor 2 minutos
+      this.messageService.add({ severity: 'success', summary: 'Confirmación', detail: 'Código enviado con éxito' });
+      //intervalo 5 minutos
       this.intervalSusb = this.returnConteo().subscribe(() => {
 
         this.timeLeft--;
@@ -105,68 +113,42 @@ export class FirmaJefesComponent implements OnInit {
     }, error => {
       this.step.step_2  = false;
       this.step.step_1 = true;
-      this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Error generando token' });
+      this.messageService.add({ severity: 'error', summary: 'Error', detail: typeof error?.error?.response === 'string' ? error.error.response : 'Error generando token' });
     })
 
   }
 
   returnConteo(): Observable<number> {
     return interval(1000).pipe(
-      take(120),
+      take(300),
       map(valor => { return valor + 1 }))
   }
 
-  /***validacion de token enviado a corre electrónico */
-  validarToken()
-  {
-    if(this.formToken.valid)
-    {
-      const data = {
-        token : this.formToken.get("token")?.value,
-        id_user : this.authService.usuario.id
-      }
-      //console.log(data);
-      this._sistemaGestionService.validarTokenMail(data).subscribe(() => {
-         
-          this.intervalSusb?.unsubscribe();
-
-             //firmar Permiso
-             this.firmarJefe();
-
-      } , error => {
-        this.messageService.add({severity:'error', summary: 'Error', detail: this.erroHandlerService.error.error.response});
-      }) 
-    }
-  }
-
+  /***el servidor valida el código y firma en una sola llamada */
   firmarJefe()
   {
+    if(!this.formToken.valid || this.firmando) { return; }
+
+    this.firmando = true;
     const data = {
       id_permiso : this.id_permiso,
-      id_user : this.authService.usuario.id
+      token : this.formToken.get("token")?.value
     }
 
-   this._sistemaGestionService.firmarPermisoJefes(data).subscribe(() => {
+    this._sistemaGestionService.firmarPermisoJefes(data).subscribe(() => {
+      this.firmando = false;
+      this.intervalSusb?.unsubscribe();
       this.getListDetalleFirma();
-            this.step.step_1 = false;
-            this.step.step_2 = false;
-            this.step.step_3 = true;
-            
-            setTimeout(() => {
-              this.step.step_1 = true;
-              this.step.step_2 = false;
-              this.step.step_3 = false;
+      this.step = { step_1:false, step_2:false , step_3:true};
 
-            } , 2000)
-            
-    }, (error) => {
-      this.step.step_1 = true;
-      this.step.step_2 = false;
-      this.step.step_3 = false;
-       
+      setTimeout(() => {
+        this.step = { step_1:true, step_2:false , step_3:false};
+      } , 2000)
+
+    }, () => {
+      this.firmando = false;
       this.messageService.add({severity:'error', summary: 'Error', detail: this.erroHandlerService.error.error.response});
-    }) 
-
+    })
   }
 
 
@@ -179,12 +161,6 @@ export class FirmaJefesComponent implements OnInit {
     })
   }
  
-
-  //**/desplegar item peligros */
-  selectedOptionPeligro(index:number)
-  {
-    this.selectedPeligro = index;
-  }
 
 
   /*********** */

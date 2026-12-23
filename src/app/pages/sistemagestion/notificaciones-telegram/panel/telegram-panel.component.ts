@@ -106,7 +106,7 @@ export class TelegramPanelComponent implements OnInit {
   /** Vista previa aproximada de cómo se verá en Telegram (Angular sanitiza el HTML) */
   get vistaPrevia(): string {
     const ejemplo: Record<string, string> = {
-      '{usuario}': 'Juan Pérez', '{codigo}': 'a1b2c3', '{permiso}': '1234', '{minutos}': '2', '{empresa}': 'Mi empresa'
+      '{usuario}': 'Juan Pérez', '{codigo}': 'a1b2c3', '{permiso}': '1234', '{minutos}': '5', '{empresa}': 'Mi empresa'
     };
     let html = this.plantilla || '';
     Object.keys(ejemplo).forEach(k => html = html.split(k).join(ejemplo[k]));

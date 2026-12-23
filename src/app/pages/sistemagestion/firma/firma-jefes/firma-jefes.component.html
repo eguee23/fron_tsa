@@ -1,166 +1,155 @@
 <p-toast position="top-center"></p-toast>
+
 <div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-body">
-                 
-                    <button type="button" class="btn btn-danger m-r-10 m-b-10 font-18"  (click)="back()"><i class="mdi mdi-arrow-left-bold"></i></button>
-                    <button type="button" class="btn btn-warning m-r-10 m-b-10" (click)="actualizar()" ><i class="mdi mdi-refresh"></i></button>
-                
-                
-               <div class="row">
-                <div class="col-md-6 col-xs-12 col-sm-6 no-padding" *ngIf="infoPermiso"> 
-                        <h2 class="text-center">{{infoPermiso.prefijo}} {{infoPermiso.indicativo}}</h2>
-                        <div class="text-center">
-                            <i class="mdi mdi-google-maps"></i>{{infoPermiso.lugar_de_trabajo}} /
-                            <i class="mdi mdi-timer"></i>{{infoPermiso.fecha_inicio}} {{infoPermiso.hora_inicio}}
-                        </div>
-                        <div class="text-center">
-                            <i class="mdi mdi-account"></i>{{infoPermiso.user}} / <i class="mdi mdi-format-list-bulleted-type"></i>{{infoPermiso.tipo_trabajo}}
-                        </div>
-                        <p-accordion>
-                            <p-accordionTab header="Empleados">
-                               <div class="card">
-                                <div class="card-body" *ngFor="let empleado of infoPermiso.empleados">
-                                    <div class="d-flex no-block">
-                                        <div>
-                                            <h4 class="card-title"><span class="lstick"></span>{{empleado.user}}</h4>
-                                            <h6 class="card-subtitle">{{empleado.cargo}}</h6></div>
-                                        <div class="ml-auto">
-                                            <button class="pull-right btn   btn-rounded" [ngClass]="{'btn-danger': empleado.firma === null, 'btn-success': empleado.firma != null}"></button>
+
+                <header class="fe-header">
+                    <button type="button" class="fe-volver" (click)="back()" aria-label="Volver">
+                        <i class="pi pi-arrow-left"></i>
+                    </button>
+                    <div class="fe-titulo">
+                        <span class="fe-etiqueta">Permiso <ng-container *ngIf="infoPermiso">{{infoPermiso.prefijo}} {{infoPermiso.indicativo}}</ng-container></span>
+                        <h4>Firma del supervisor</h4>
+                    </div>
+                    <span class="chip" *ngIf="listFirmas.length"><i class="pi pi-pencil"></i> {{firmados}}/{{listFirmas.length}} firmas</span>
+                    <button type="button" class="fe-volver" (click)="actualizar()" aria-label="Actualizar">
+                        <i class="pi pi-refresh"></i>
+                    </button>
+                </header>
+
+                <div class="fe-grid">
+
+                    <!-- Resumen del permiso -->
+                    <section>
+                        <ng-container *ngIf="infoPermiso">
+                            <div class="lat-card datos m-b-10">
+                                <div><i class="pi pi-map-marker"></i><span>{{infoPermiso.lugar_de_trabajo}}</span></div>
+                                <div><i class="pi pi-calendar"></i><span>{{infoPermiso.fecha_inicio}} · {{infoPermiso.hora_inicio}}</span></div>
+                                <div><i class="pi pi-user"></i><span>{{infoPermiso.user}}</span></div>
+                                <div><i class="pi pi-briefcase"></i><span>{{infoPermiso.tipo_trabajo}}</span></div>
+                            </div>
+
+                            <details class="bloque" open>
+                                <summary class="bloque-head">
+                                    <i class="pi pi-users"></i>
+                                    <span>Empleados</span>
+                                    <span class="cuenta">{{infoPermiso.empleados?.length || 0}}</span>
+                                    <i class="pi pi-chevron-down flecha"></i>
+                                </summary>
+                                <div class="bloque-body">
+                                    <p class="vacio" *ngIf="!infoPermiso.empleados?.length">Sin empleados registrados.</p>
+                                    <div class="peligro" *ngFor="let empleado of infoPermiso.empleados">
+                                        <div class="d-flex align-items-center">
+                                            <span class="eq-datos">
+                                                <span class="eq-nombre">{{empleado.user}}</span>
+                                                <small class="text-muted">{{empleado.cargo}}</small>
+                                            </span>
+                                            <span class="badge" [class.ok]="empleado.firma">
+                                                <i class="pi" [ngClass]="empleado.firma ? 'pi-check' : 'pi-clock'"></i>
+                                                {{empleado.firma ? 'Firmó' : 'Pendiente'}}
+                                            </span>
+                                        </div>
+                                        <div class="grupo">
+                                            <span class="pill" *ngFor="let pre of empleado.preoperacional" [class.malo]="pre.inspeccion !== 'Bueno'">
+                                                <i class="pi" [ngClass]="pre.inspeccion === 'Bueno' ? 'pi-check' : 'pi-ban'"></i> {{pre.tipo}}: {{pre.nombre}}
+                                            </span>
                                         </div>
                                     </div>
-                                    <div class="to-do-widget m-t-20">
-                                        <ul class="list-task todo-list list-group m-b-0">
-                                            <li class="list-group-item" *ngFor = "let preoperacional of empleado.preoperacional">
-                                                <div class="checkbox checkbox-info">
-                                                     
-                                                    <label   class=""> <span>{{preoperacional.nombre}}</span> 
-                                                        <span class="label label-rounded   pull-right" [ngClass]="{'label-success': preoperacional.inspeccion ==='Bueno', 'label-danger':preoperacional.inspeccion !=='Bueno'}">{{preoperacional.tipo}}</span></label>
-                                                </div> 
-                                            </li>
-                                        </ul>
+                                </div>
+                            </details>
+
+                            <details class="bloque">
+                                <summary class="bloque-head">
+                                    <i class="pi pi-exclamation-triangle"></i>
+                                    <span>Peligros y controles</span>
+                                    <span class="cuenta">{{infoPermiso.peligros?.length || 0}}</span>
+                                    <i class="pi pi-chevron-down flecha"></i>
+                                </summary>
+                                <div class="bloque-body">
+                                    <p class="vacio" *ngIf="!infoPermiso.peligros?.length">Sin peligros registrados.</p>
+                                    <div class="peligro" *ngFor="let peligro of infoPermiso.peligros">
+                                        <span class="peligro-nombre">{{peligro.nombre}}</span>
+                                        <ul><li *ngFor="let control of peligro.controles"><i class="pi pi-check"></i> {{control.nombre}}</li></ul>
                                     </div>
                                 </div>
-                               </div>
-                             
-                            </p-accordionTab>
-                            <p-accordionTab header="Peligros">
-                               <ul>
-                                    <li *ngFor="let peligros of infoPermiso.peligros; let i = index" (click)="selectedOptionPeligro(i)">
-                                        {{peligros.nombre}}
-                                        
-                                        <ul>
-                                            <li *ngFor="let control of peligros.controles">
-                                              {{control.nombre}}
-                                            </li>
-                                        </ul>
-                                    </li>
-                               </ul>
-                            </p-accordionTab>
-                            <p-accordionTab header="Vehiculos">
-                                
-                                   <div class="card">
-                                    <div class="card-body" *ngFor="let vehiculo of infoPermiso.vehiculos">
-                                        <span class="lstick"></span>  {{vehiculo.marca_nombre}}/{{vehiculo.vehiculo_placa}}
+                            </details>
 
-                                        <table class="table vm font-14 m-b-0">
-                                            <tbody>
-                                                <tr *ngFor="let item of vehiculo.inspeccion" [ngClass]="{'table-success': item.inspeccion ==='Bueno','table-danger': item.inspeccion != 'Bueno'}">
-                                                <td>{{item.item}}</td>
-                                                <td>{{item.nombre}}</td>
-                                               
-                                            </tr>
-                                            
-                                             
-                                        </tbody></table>
+                            <details class="bloque">
+                                <summary class="bloque-head">
+                                    <i class="pi pi-car"></i>
+                                    <span>Vehículos</span>
+                                    <span class="cuenta">{{infoPermiso.vehiculos?.length || 0}}</span>
+                                    <i class="pi pi-chevron-down flecha"></i>
+                                </summary>
+                                <div class="bloque-body">
+                                    <p class="vacio" *ngIf="!infoPermiso.vehiculos?.length">Sin vehículos registrados.</p>
+                                    <div class="peligro" *ngFor="let vehiculo of infoPermiso.vehiculos">
+                                        <span class="placa">{{vehiculo.vehiculo_placa}}</span> {{vehiculo.marca_nombre}}
+                                        <div class="grupo">
+                                            <span class="pill" *ngFor="let item of vehiculo.inspeccion" [class.malo]="item.inspeccion !== 'Bueno'">
+                                                <i class="pi" [ngClass]="item.inspeccion === 'Bueno' ? 'pi-check' : 'pi-ban'"></i> {{item.item}} {{item.nombre}}
+                                            </span>
+                                        </div>
                                     </div>
-                                   </div>
-                              
-                            </p-accordionTab>
-                        </p-accordion>
+                                </div>
+                            </details>
+                        </ng-container>
+                    </section>
+
+                    <!-- Firmas -->
+                    <aside class="fe-lateral">
+
+                        <div class="lat-card" *ngIf="step.step_1">
+                            <h5>Firmas del permiso</h5>
+                            <button pButton type="button" class="btn-firmar" label="Cargar firmantes" icon="pi pi-users"
+                                    *ngIf="!listFirmas.length" (click)="createDetalleFirmaEmpresa()"></button>
+                            <div class="barra" *ngIf="listFirmas.length"><span [style.width.%]="firmados / listFirmas.length * 100"></span></div>
+                            <ul class="equipo">
+                                <li *ngFor="let item of listFirmas" [class.yo]="item.id_user == authService.usuario.id">
+                                    <img class="avatar" [src]="item.url_img" alt="">
+                                    <span class="eq-datos">
+                                        <span class="eq-nombre">{{item.user}}</span>
+                                        <small class="text-muted">{{item.updated_at}}</small>
+                                    </span>
+                                    <button pButton type="button" class="p-button-sm" label="Firmar" icon="pi pi-pencil"
+                                            *ngIf="!item.url_firma && item.id_user == authService.usuario.id; else estado" (click)="beningFirmar(item)"></button>
+                                    <ng-template #estado>
+                                        <span class="badge" [class.ok]="item.url_firma">
+                                            <i class="pi" [ngClass]="item.url_firma ? 'pi-check' : 'pi-clock'"></i>
+                                            {{item.url_firma ? 'Firmado' : 'Pendiente'}}
+                                        </span>
+                                    </ng-template>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <form class="codigo-box" *ngIf="step.step_2" [formGroup]="formToken" (submit)="firmarJefe()">
+                            <span class="codigo-icono"><i class="pi pi-envelope"></i></span>
+                            <h5>Ingrese el código</h5>
+                            <p>Lo enviamos a su correo y, si lo tiene vinculado, a su Telegram.</p>
+                            <div class="celdas">
+                                <input type="text" class="celda codigo" formControlName="token" autocomplete="one-time-code" aria-label="Código de verificación">
+                            </div>
+                            <div class="reloj"><i class="pi pi-clock"></i> El código vence en <b>{{timeLeftString}}</b></div>
+                            <button pButton type="submit" class="btn-firmar" label="Firmar" icon="pi pi-check" [disabled]="!formToken.valid || firmando"></button>
+                            <div class="codigo-acciones">
+                                <!-- El backend exige 60 s entre envíos -->
+                                <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-refresh"
+                                        [label]="timeLeft > 240 ? 'Reenviar en ' + (timeLeft - 240) + ' s' : 'Enviar otro código'"
+                                        [disabled]="timeLeft > 240 || firmando" (click)="generateToken()"></button>
+                                <button pButton type="button" class="p-button-text p-button-secondary p-button-sm" label="Cancelar" [disabled]="firmando" (click)="cancelarCodigo()"></button>
+                            </div>
+                        </form>
+
+                        <div class="firmado-box" *ngIf="step.step_3" role="status">
+                            <span class="firmado-check"><i class="pi pi-check"></i></span>
+                            <h5>Permiso firmado</h5>
+                            <p>Su firma electrónica quedó registrada.</p>
+                        </div>
+                    </aside>
                 </div>
-                <div class="col-md-6 col-xs-12 col-sm-6 no-padding">
-
-                    <div class="card fadeInDown animated" *ngIf="step.step_1">
-                        <div class="card-body">
-                            <div class="d-flex">
-                                <div>
-                                    <h4 class="card-title"><span class="lstick"></span>Firmas permiso</h4>
-                                </div>
-                                <div class="ml-auto">
-                                    <button pButton type="button" label="Cargar" *ngIf="!listFirmas.length" (click)="createDetalleFirmaEmpresa()"></button>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive m-t-20">
-                                <table class="table vm no-th-brd no-wrap pro-of-month">
-                                    
-                                        <tr *ngFor="let item of listFirmas">
-                                            <td style="width:50px;"><span class="round"><img [src]="item.url_img" alt="user" width="50"></span></td>
-                                            <td>
-                                                <h6>{{item.user}}</h6><small class="text-muted">{{item.updated_at}}</small></td>
-                                             
-                                            <td>
-                                                <div class="" *ngIf="!item.url_firma; else firmado">
-                                                    <button pButton type="button" label="Firmar" (click)="beningFirmar(item)" *ngIf="item.id_user == authService.usuario.id"></button><!---->
-                                                    <span class="label label-warning label-rounded" *ngIf="item.id_user != authService.usuario.id">Pendiente</span>
-                                                </div>
-                                                <ng-template #firmado>
-                                                    
-                                                    <span class="label label-success label-rounded">Firmado</span>
-                               
-                                                </ng-template>
-                                            </td>
-                                        </tr>
-                                         
-                                     
-                                </table>
-                            </div>
-
-                        </div>
-                    </div>
-                     <!--Step 2-->
-                     <div class="card  fadeInDown animated" *ngIf="step.step_2">
-                        <div class="card-body">
-                            <div class="d-flex">
-                                <div>
-                                    <h4 class="card-title"><span class="lstick"></span>Validar Token</h4>
-                                </div>
-                              
-                            </div>
-
-                            <form   class="form-material m-t-40" [formGroup]="formToken" (submit)="validarToken()">
-                                <div class="form-group">
-                                  <span class="help-block text-muted"> <small >Revise su correo para validar el token</small></span>
-                                </div>
-                                 
-                                <div class="form-group"> 
-                                    <input type="text"  class="form-control" placeholder="Token" formControlName="token">
-                                    <span class="help-block text-muted"><small>{{timeLeftString}} , si no llego el token espera que finalice el tiempo y genera uno de nuevo</small></span>
-                                
-                                </div>
-                                <div class="form-group">
-                                    <p-button label="validar" type="submit" icon="pi pi-qrcode" iconPos="right" [disabled]="!this.formToken.valid"></p-button>
-                                </div>
-                                     
-                            </form>
-                        </div>
-                     </div>
-                     <div class="card-fadeInDown animated" *ngIf="step.step_3">
-                        <div class="card-body bg-success">
-                            <div class="d-flex">
-                                <div class="stats">
-                                    <h1 class="text-white">Permiso firmado</h1>
-                                    <h6 class="text-white">ha logrado firmar el permiso electrónicamente, espere hasta que la pantalla cambie</h6>
-                                     
-                                </div>
-                            </div>
-                        </div>
-                     </div>
-                </div>
-                
-               </div>
             </div>
         </div>
     </div>

@@ -158,7 +158,7 @@ export class FirmaEmpleadoComponent implements OnInit, OnDestroy {
 
   private iniciarReloj() {
     this.reloj?.unsubscribe();
-    this.segundos = 120;
+    this.segundos = 300;
     this.reloj = interval(1000).subscribe(() => {
       this.segundos--;
       if (this.segundos <= 0) { this.reloj?.unsubscribe(); }

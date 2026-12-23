@@ -46,3 +46,7 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+internet_pagos.mwb
+internet_pagos.mwb.bak
+internet_pagos.sql
+internet_pagos.sql.gz

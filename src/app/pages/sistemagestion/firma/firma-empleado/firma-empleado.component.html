@@ -106,8 +106,8 @@
 
                             <div class="codigo-acciones">
                                 <button pButton type="button" class="p-button-text p-button-sm" icon="pi pi-refresh"
-                                        label="Enviar otro código" [disabled]="segundos > 60 || enviando" (click)="enviarCodigo()"
-                                        [pTooltip]="segundos > 60 ? 'Disponible en ' + (segundos - 60) + ' s' : ''"></button>
+                                        label="Enviar otro código" [disabled]="segundos > 240 || enviando" (click)="enviarCodigo()"
+                                        [pTooltip]="segundos > 240 ? 'Disponible en ' + (segundos - 240) + ' s' : ''"></button>
                                 <button pButton type="button" class="p-button-text p-button-secondary p-button-sm" label="Cancelar"
                                         (click)="cancelarCodigo()"></button>
                             </div>

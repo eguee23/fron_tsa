@@ -23,9 +23,10 @@ export function isoLocal(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-export type PresetRango = '7d' | '30d' | 'mes' | 'mes_anterior' | 'personalizado';
+export type PresetRango = 'hoy' | '7d' | '30d' | 'mes' | 'mes_anterior' | 'personalizado';
 
 export const PRESETS_RANGO: { label: string; value: PresetRango }[] = [
+  { label: 'Hoy', value: 'hoy' },
   { label: '7 días', value: '7d' },
   { label: '30 días', value: '30d' },
   { label: 'Este mes', value: 'mes' },
@@ -37,6 +38,7 @@ export const PRESETS_RANGO: { label: string; value: PresetRango }[] = [
 export function rangoPreset(p: PresetRango, hoy = new Date()): [Date, Date] {
   const h = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   switch (p) {
+    case 'hoy': return [h, h];
     case '7d': return [new Date(h.getFullYear(), h.getMonth(), h.getDate() - 6), h];
     case 'mes': return [new Date(h.getFullYear(), h.getMonth(), 1), h];
     case 'mes_anterior': return [new Date(h.getFullYear(), h.getMonth() - 1, 1), new Date(h.getFullYear(), h.getMonth(), 0)];

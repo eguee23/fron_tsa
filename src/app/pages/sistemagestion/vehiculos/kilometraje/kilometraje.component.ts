@@ -19,8 +19,8 @@ export class KilometrajeComponent implements OnChanges {
 
   readonly presets = PRESETS_RANGO;
   readonly hoy = new Date();
-  preset: PresetRango = '30d';
-  rango: Date[] = rangoPreset('30d');
+  preset: PresetRango = 'hoy';
+  rango: Date[] = rangoPreset('hoy');
   seleccionado: number | null = null;
 
   datos: ReporteKm | null = null;

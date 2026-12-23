@@ -219,11 +219,6 @@ export class SistemaGestionService {
   {
     return this.http.post(`${url_base}seguridad/sendMail/tokenFirma` , data );
   }
-  validarTokenMail(data:any)
-  {
-
-    return this.http.post(`${url_base}seguridad/tokenFirma/validate` , data );
-  }
   /**firma por parte de los jefes */
   firmarPermisoJefes(data:any)
   {

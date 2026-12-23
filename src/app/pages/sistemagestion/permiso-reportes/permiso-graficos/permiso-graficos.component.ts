@@ -14,6 +14,7 @@ export interface FilaPermiso {
   id_permiso: number; numero: string; fecha: string; hora: string; fecha_cierre: string | null; lugar: string;
   estado: number; creador: string | null; trabajadores: number; trabajadores_firmados: number;
   jefes: number; jefes_firmados: number; peligros: number; hallazgos: number; aptitud_si: number; completo: boolean;
+  integrantes: { user: string | null; firmado: boolean }[];
 }
 
 export interface Indicadores {
@@ -53,8 +54,8 @@ export class PermisoGraficosComponent implements OnInit {
   ];
   readonly hoy = new Date();
 
-  preset: Preset = '30d';
-  rango: Date[] = rangoPreset('30d');
+  preset: Preset = 'hoy';
+  rango: Date[] = rangoPreset('hoy');
   datos: Indicadores | null = null;
   cargando = false;
   error = '';

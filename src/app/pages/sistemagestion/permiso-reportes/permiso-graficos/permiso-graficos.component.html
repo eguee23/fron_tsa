@@ -197,7 +197,7 @@
                 </div>
                 <p class="cg-ayuda" *ngIf="datos.permisos_truncado">Se muestran los {{datos.permisos.length}} permisos más recientes; reduzca el rango para ver el resto.</p>
 
-                <p-table [value]="permisosFiltrados" [rowTrackBy]="porId" [paginator]="permisosFiltrados.length > 15" [rows]="15"
+                <p-table [value]="permisosFiltrados" [rowTrackBy]="porId" dataKey="id_permiso" [paginator]="permisosFiltrados.length > 15" [rows]="15"
                          styleClass="p-datatable-sm tabla-permisos" responsiveLayout="scroll" sortMode="single">
                     <ng-template pTemplate="header">
                         <tr>
@@ -212,13 +212,19 @@
                             <th></th>
                         </tr>
                     </ng-template>
-                    <ng-template pTemplate="body" let-p>
+                    <ng-template pTemplate="body" let-p let-expandido="expanded">
                         <tr [class.anulado]="p.estado === 0">
                             <td class="nowrap"><b>{{p.numero}}</b></td>
                             <td class="nowrap">{{p.fecha | date:'d MMM':'':'es'}} <small class="cg-ayuda">{{p.hora | slice:0:5}}</small></td>
                             <td>{{p.lugar}}</td>
                             <td>{{p.creador || '—'}}</td>
-                            <td class="c"><span [class.txt-alerta]="p.trabajadores_firmados < p.trabajadores">{{p.trabajadores_firmados}}/{{p.trabajadores}}</span></td>
+                            <td class="c">
+                                <button type="button" class="p-button-text p-button-sm" pButton [pRowToggler]="p" [disabled]="!p.trabajadores"
+                                        [icon]="expandido ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                                        [attr.aria-expanded]="expandido" [attr.aria-label]="'Ver integrantes del permiso ' + p.numero">
+                                    <span [class.txt-alerta]="p.trabajadores_firmados < p.trabajadores">{{p.trabajadores_firmados}}/{{p.trabajadores}}</span>
+                                </button>
+                            </td>
                             <td class="c"><span [class.txt-alerta]="p.jefes_firmados < p.jefes">{{p.jefes ? (p.jefes_firmados + '/' + p.jefes) : '—'}}</span></td>
                             <td class="c">
                                 <span *ngIf="p.hallazgos" class="cg-estado error"><i class="pi pi-times-circle"></i>{{p.hallazgos}}</span>
@@ -229,6 +235,20 @@
                             <td>
                                 <a pButton class="p-button-text p-button-sm p-button-rounded" icon="pi pi-file-pdf" pTooltip="Ver PDF"
                                    [routerLink]="['/dashboard/generate-pdf', p.id_permiso, 'pdf']" [attr.aria-label]="'PDF del permiso ' + p.numero"></a>
+                            </td>
+                        </tr>
+                    </ng-template>
+                    <ng-template pTemplate="rowexpansion" let-p>
+                        <tr>
+                            <td colspan="9">
+                                <ul class="integrantes">
+                                    <li *ngFor="let i of p.integrantes">
+                                        <span class="cg-estado" [ngClass]="i.firmado ? 'ok' : 'error'">
+                                            <i class="pi" [ngClass]="i.firmado ? 'pi-check-circle' : 'pi-pencil'"></i>{{i.user || '—'}}
+                                        </span>
+                                        <small class="cg-ayuda" *ngIf="!i.firmado">sin firmar</small>
+                                    </li>
+                                </ul>
                             </td>
                         </tr>
                     </ng-template>
